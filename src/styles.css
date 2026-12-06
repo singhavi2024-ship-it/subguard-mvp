@@ -1968,3 +1968,71 @@ a:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Dedicated Polar Nickname / Onboarding Step */
+.polar-onboard-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px 64px;
+  animation: workspaceReveal 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.polar-onboard-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  padding: 32px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.65);
+}
+
+.polar-logo-lg {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+
+.polar-onboard-card h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.polar-onboard-card p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+}
+
+.polar-onboard-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.polar-onboard-field input {
+  width: 100%;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: #000000;
+  color: #ffffff;
+  font-size: 14px;
+}
+
+.polar-onboard-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}

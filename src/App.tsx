@@ -412,7 +412,11 @@ export default function App() {
   if (!userMode) {
     return (
       <>
-        <WelcomeScreen onChooseDemo={handleChooseDemo} onSignIn={handleSignIn} />
+        <WelcomeScreen
+          onChooseDemo={handleChooseDemo}
+          onSignIn={handleSignIn}
+          onOpenStats={() => setStatsOpen(true)}
+        />
         {statsOpen && (
           <Suspense fallback={null}>
             <LiveStatsModal

@@ -1,12 +1,14 @@
 import { FormEvent, useState } from 'react';
-import { ChevronRight, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, BarChart3, ChevronRight, ShieldCheck } from 'lucide-react';
 
 interface WelcomeScreenProps {
   onChooseDemo: () => void;
   onSignIn: (name: string) => void;
+  onOpenStats: () => void;
 }
 
-export function WelcomeScreen({ onChooseDemo, onSignIn }: WelcomeScreenProps) {
+export function WelcomeScreen({ onChooseDemo, onSignIn, onOpenStats }: WelcomeScreenProps) {
+  const [step, setStep] = useState<'landing' | 'nickname'>('landing');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
 
@@ -20,6 +22,81 @@ export function WelcomeScreen({ onChooseDemo, onSignIn }: WelcomeScreenProps) {
     onSignIn(clean);
   };
 
+  if (step === 'nickname') {
+    return (
+      <div className="polar-landing">
+        <header className="polar-nav">
+          <div className="polar-nav-left">
+            <span className="polar-logo-mark" aria-hidden="true">
+              <ShieldCheck size={16} />
+            </span>
+            <span className="polar-logo-text">SubGuard</span>
+          </div>
+          <div className="polar-nav-right">
+            <button
+              type="button"
+              className="polar-link-ghost"
+              onClick={() => {
+                setError('');
+                setStep('landing');
+              }}
+            >
+              <ArrowLeft size={14} />
+              <span>Back</span>
+            </button>
+          </div>
+        </header>
+
+        <main className="polar-onboard-wrap">
+          <form className="polar-onboard-card" onSubmit={handleSubmit}>
+            <span className="polar-logo-mark polar-logo-lg" aria-hidden="true">
+              <ShieldCheck size={20} />
+            </span>
+            <h1>Start your custom ledger</h1>
+            <p>
+              Enter a test nickname or alias to open a clean workspace. Everything stays locally in
+              your browser — no passwords, emails, or bank details.
+            </p>
+
+            <div className="polar-onboard-field">
+              <label htmlFor="custom-nickname" className="polar-micro-label">
+                Test nickname / alias
+              </label>
+              <input
+                id="custom-nickname"
+                name="nickname"
+                type="text"
+                placeholder="e.g. Akshay, Jay, Tester 1"
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setError('');
+                }}
+                maxLength={40}
+                autoFocus
+              />
+              {error && <span className="welcome-error">{error}</span>}
+            </div>
+
+            <div className="polar-onboard-actions">
+              <button type="submit" className="polar-pill-white polar-pill-lg btn-full">
+                <span>Continue to my ledger</span>
+                <ChevronRight size={15} />
+              </button>
+              <button
+                type="button"
+                className="polar-link-ghost btn-full"
+                onClick={onChooseDemo}
+              >
+                Or preview with sample data instead
+              </button>
+            </div>
+          </form>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="polar-landing">
       <header className="polar-nav">
@@ -31,13 +108,26 @@ export function WelcomeScreen({ onChooseDemo, onSignIn }: WelcomeScreenProps) {
           <span className="polar-nav-pill">INR · UPI AutoPay</span>
         </div>
         <div className="polar-nav-right">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onOpenStats}
+            aria-label="Owner live stats"
+            title="Live stats (owner passcode required)"
+          >
+            <BarChart3 size={15} />
+          </button>
           <button type="button" className="polar-link-ghost" onClick={onChooseDemo}>
             Preview demo
           </button>
-          <a href="#start-custom" className="polar-pill-white">
+          <button
+            type="button"
+            className="polar-pill-white"
+            onClick={() => setStep('nickname')}
+          >
             <span>Get Started</span>
             <ChevronRight size={14} />
-          </a>
+          </button>
         </div>
       </header>
 
@@ -50,13 +140,21 @@ export function WelcomeScreen({ onChooseDemo, onSignIn }: WelcomeScreenProps) {
             </span>
           </h1>
           <div className="polar-hero-ctas">
-            <button type="button" className="polar-pill-white polar-pill-lg" onClick={onChooseDemo}>
-              <span>Preview Demo</span>
+            <button
+              type="button"
+              className="polar-pill-white polar-pill-lg"
+              onClick={() => setStep('nickname')}
+            >
+              <span>Start Custom Ledger</span>
               <ChevronRight size={15} />
             </button>
-            <a href="#start-custom" className="polar-pill-dark polar-pill-lg">
-              <span>Start Custom Ledger</span>
-            </a>
+            <button
+              type="button"
+              className="polar-pill-dark polar-pill-lg"
+              onClick={onChooseDemo}
+            >
+              <span>Preview Demo</span>
+            </button>
           </div>
         </div>
 
@@ -172,7 +270,7 @@ export function WelcomeScreen({ onChooseDemo, onSignIn }: WelcomeScreenProps) {
             </div>
           </div>
 
-          <div className="polar-side-column" id="start-custom">
+          <div className="polar-side-column">
             <div className="polar-editorial-block">
               <h2>
                 <span className="polar-title-bright">Audit every renewal today.</span>
@@ -187,31 +285,6 @@ export function WelcomeScreen({ onChooseDemo, onSignIn }: WelcomeScreenProps) {
                 <li>Instant CSV export &amp; local browser privacy</li>
               </ul>
             </div>
-
-            <form className="polar-start-card" onSubmit={handleSubmit}>
-              <label htmlFor="custom-nickname" className="polar-micro-label">
-                Start your own empty ledger (test nickname only — no passwords or bank details)
-              </label>
-              <div className="polar-start-row">
-                <input
-                  id="custom-nickname"
-                  name="nickname"
-                  type="text"
-                  placeholder="Test nickname (e.g. Akshay, Tester 1)"
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    setError('');
-                  }}
-                  maxLength={40}
-                />
-                <button type="submit" className="polar-pill-white">
-                  <span>Open</span>
-                  <ChevronRight size={14} />
-                </button>
-              </div>
-              {error && <span className="welcome-error">{error}</span>}
-            </form>
           </div>
         </div>
       </main>
