@@ -76,6 +76,8 @@ function appendLocalEvent(evt: StatEvent): void {
   }
 }
 
+let postQueue: Promise<void> = Promise.resolve();
+
 export function trackStat(
   event: StatEventName,
   ctx: {
@@ -110,14 +112,18 @@ export function trackStat(
       navigator.sendBeacon('/api/stats', new Blob([body], { type: 'application/json' }));
       return;
     }
-    fetch('/api/stats', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body,
-      keepalive: true,
-    }).catch(() => {
-      // Local dev fallback already stored in localStorage
-    });
+    postQueue = postQueue
+      .then(() =>
+        fetch('/api/stats', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body,
+          keepalive: true,
+        }).then(() => undefined)
+      )
+      .catch(() => {
+        // Local dev fallback already stored in localStorage
+      });
   } catch {
     // ignore
   }
@@ -209,6 +215,9 @@ export function aggregateStats(events: StatEvent[]): AggregatedStats {
     'CSV Export': 0,
   };
 
+  const toLocalDateKey = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const dayKeys: string[] = [];
@@ -218,7 +227,7 @@ export function aggregateStats(events: StatEvent[]): AggregatedStats {
   for (let i = 6; i >= 0; i--) {
     const d = new Date(today);
     d.setDate(d.getDate() - i);
-    const key = d.toISOString().slice(0, 10);
+    const key = toLocalDateKey(d);
     dayKeys.push(key);
     dayUsers.set(key, new Set());
     dayInteractions.set(key, 0);
@@ -250,7 +259,8 @@ export function aggregateStats(events: StatEvent[]): AggregatedStats {
       visitorDuration.set(e.visitorId, (visitorDuration.get(e.visitorId) ?? 0) + e.durationSec);
     }
 
-    const dayKey = e.timestamp.slice(0, 10);
+    const parsedTs = new Date(e.timestamp);
+    const dayKey = Number.isNaN(parsedTs.getTime()) ? e.timestamp.slice(0, 10) : toLocalDateKey(parsedTs);
     if (dayUsers.has(dayKey)) dayUsers.get(dayKey)!.add(e.visitorId);
 
     const isAction = e.event !== 'session_ping' && e.event !== 'mode_selected';
