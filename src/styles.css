@@ -1145,3 +1145,190 @@ select:focus-visible {
 .toast-undo-btn:hover {
   background: rgba(255, 255, 255, 0.28);
 }
+
+/* UI Polish, Monogram Avatars & Smooth Animations (Mobbin-inspired) */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes backdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes urgentPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(185, 28, 28, 0);
+  }
+}
+
+.topbar {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.metrics-grid {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  animation: fadeSlideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.metric-cell {
+  transition: background-color 0.18s ease;
+}
+
+.metric-cell:hover {
+  background: #fafbfd;
+}
+
+.radar-panel {
+  box-shadow: 0 2px 8px rgba(185, 28, 28, 0.06);
+  animation: fadeSlideUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.radar-item {
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.radar-item:hover {
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  transform: translateY(-1px);
+}
+
+.radar-item-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.service-row-wrap {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.service-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+  transition: transform 0.16s ease;
+}
+
+.ledger-table tbody tr:hover .service-avatar,
+.radar-item:hover .service-avatar {
+  transform: scale(1.06);
+}
+
+.due-urgent {
+  animation: urgentPulse 2.4s infinite;
+}
+
+.ledger-panel,
+.side-card {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  animation: fadeSlideUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ledger-table tbody tr {
+  transition: background-color 0.14s ease;
+}
+
+.bar-fill {
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-ghost,
+.status-pill,
+.filter-tab,
+.icon-btn {
+  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+}
+
+.btn-primary:hover {
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.22);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active,
+.btn-secondary:active:not(:disabled),
+.status-pill:active,
+.icon-btn:active {
+  transform: scale(0.97);
+}
+
+.status-pill:hover {
+  filter: brightness(0.96);
+  transform: translateY(-1px);
+}
+
+.modal-backdrop {
+  animation: backdropFade 0.18s ease-out both;
+}
+
+.modal-panel,
+.stats-modal-panel {
+  animation: modalPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.welcome-container {
+  animation: fadeSlideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.welcome-card {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.welcome-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+}
+
+.toast {
+  animation: modalPop 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

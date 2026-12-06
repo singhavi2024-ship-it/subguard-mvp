@@ -86,6 +86,30 @@ export function statusLabel(status: AuditStatus): string {
   return 'Plan to Cancel';
 }
 
+const AVATAR_PALETTE = [
+  { bg: '#dbeafe', fg: '#1d4ed8' },
+  { bg: '#d1fae5', fg: '#047857' },
+  { bg: '#ede9fe', fg: '#6d28d9' },
+  { bg: '#fee2e2', fg: '#b91c1c' },
+  { bg: '#fef3c7', fg: '#b45309' },
+  { bg: '#e0f2fe', fg: '#0369a1' },
+];
+
+export function getServiceBadge(name: string): { initials: string; bg: string; fg: string } {
+  const clean = name.trim();
+  const words = clean.split(/\s+/).filter(Boolean);
+  const initials =
+    words.length >= 2
+      ? `${words[0][0]}${words[1][0]}`.toUpperCase()
+      : clean.slice(0, 2).toUpperCase() || 'SG';
+  let hash = 0;
+  for (let i = 0; i < clean.length; i++) {
+    hash = (hash * 31 + clean.charCodeAt(i)) | 0;
+  }
+  const color = AVATAR_PALETTE[Math.abs(hash) % AVATAR_PALETTE.length];
+  return { initials, ...color };
+}
+
 export function exportCalendarReminder(
   sub: Subscription,
   currency: CurrencyCode,

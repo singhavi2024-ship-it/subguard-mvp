@@ -27,6 +27,7 @@ import {
   exportCsv,
   formatMoney,
   formatRenewalLabel,
+  getServiceBadge,
   nextStatus,
   statusLabel,
   toAnnualCost,
@@ -549,20 +550,30 @@ export default function App() {
               {summary.dueSoon.map((sub) => {
                 const days = daysUntil(sub.nextRenewal);
                 const urgent = days <= 3;
+                const badge = getServiceBadge(sub.name);
                 return (
                   <div key={sub.id} className="radar-item">
-                    <div className="radar-item-info">
-                      <div className="radar-name-line">
-                        <strong>{sub.name}</strong>
-                        {sub.isTrial && <span className="trial-badge">Free trial</span>}
-                        <span className={`due-pill ${urgent ? 'due-urgent' : 'due-soon'}`}>
-                          {formatRenewalLabel(sub.nextRenewal)}
+                    <div className="radar-item-left">
+                      <span
+                        className="service-avatar"
+                        style={{ background: badge.bg, color: badge.fg }}
+                        aria-hidden="true"
+                      >
+                        {badge.initials}
+                      </span>
+                      <div className="radar-item-info">
+                        <div className="radar-name-line">
+                          <strong>{sub.name}</strong>
+                          {sub.isTrial && <span className="trial-badge">Free trial</span>}
+                          <span className={`due-pill ${urgent ? 'due-urgent' : 'due-soon'}`}>
+                            {formatRenewalLabel(sub.nextRenewal)}
+                          </span>
+                        </div>
+                        <span className="radar-meta">
+                          <span className="mono">{formatMoney(sub.price, currency)}</span> / {sub.cycle}
+                          {sub.notes ? ` — ${sub.notes}` : ''}
                         </span>
                       </div>
-                      <span className="radar-meta">
-                        <span className="mono">{formatMoney(sub.price, currency)}</span> / {sub.cycle}
-                        {sub.notes ? ` — ${sub.notes}` : ''}
-                      </span>
                     </div>
 
                     <div className="radar-item-actions">
@@ -726,18 +737,28 @@ export default function App() {
                     {filteredSubs.map((sub) => {
                       const days = daysUntil(sub.nextRenewal);
                       const monthly = toMonthlyCost(sub.price, sub.cycle);
+                      const badge = getServiceBadge(sub.name);
                       return (
                         <tr key={sub.id}>
                           <td>
-                            <div className="service-cell">
-                              <div className="service-title-row">
-                                <span className="service-name">{sub.name}</span>
-                                {sub.isTrial && <span className="trial-badge">Trial</span>}
-                              </div>
-                              <span className="service-meta">
-                                {sub.category}
-                                {sub.notes ? ` — ${sub.notes}` : ''}
+                            <div className="service-row-wrap">
+                              <span
+                                className="service-avatar"
+                                style={{ background: badge.bg, color: badge.fg }}
+                                aria-hidden="true"
+                              >
+                                {badge.initials}
                               </span>
+                              <div className="service-cell">
+                                <div className="service-title-row">
+                                  <span className="service-name">{sub.name}</span>
+                                  {sub.isTrial && <span className="trial-badge">Trial</span>}
+                                </div>
+                                <span className="service-meta">
+                                  {sub.category}
+                                  {sub.notes ? ` — ${sub.notes}` : ''}
+                                </span>
+                              </div>
                             </div>
                           </td>
                           <td className="mono">
