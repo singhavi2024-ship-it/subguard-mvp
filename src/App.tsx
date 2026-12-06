@@ -1,7 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  BarChart3,
   CalendarPlus,
   Download,
   ExternalLink,
@@ -864,10 +863,6 @@ export default function App() {
 
       <footer className="app-footer">
         <span>SubGuard — Zero-login subscription &amp; free-trial tracker</span>
-        <button type="button" className="btn-ghost" onClick={() => setStatsOpen(true)}>
-          <BarChart3 size={14} />
-          <span>Live User Stats</span>
-        </button>
       </footer>
 
       <SubscriptionModal

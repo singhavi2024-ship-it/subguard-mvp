@@ -7,7 +7,7 @@ const MAX_EVENTS = 3000;
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Headers': 'Content-Type, X-Stats-Key',
   'Content-Type': 'application/json',
 };
 
@@ -42,7 +42,25 @@ export default async function handler(req) {
     );
   }
 
+  const adminKey = process.env.STATS_ADMIN_KEY;
+  const providedKey = req.headers.get('x-stats-key') || '';
+
+  const checkAuthorized = () => {
+    if (!adminKey) {
+      return jsonResponse(
+        { error: 'Set STATS_ADMIN_KEY in Netlify Environment Variables to view stats.' },
+        403
+      );
+    }
+    if (providedKey !== adminKey) {
+      return jsonResponse({ error: 'Invalid admin passcode.' }, 401);
+    }
+    return null;
+  };
+
   if (req.method === 'GET') {
+    const authErr = checkAuthorized();
+    if (authErr) return authErr;
     const events = await readEvents(store);
     return jsonResponse({ events, source: 'netlify-blobs' });
   }
@@ -106,6 +124,8 @@ export default async function handler(req) {
   }
 
   if (req.method === 'DELETE') {
+    const authErr = checkAuthorized();
+    if (authErr) return authErr;
     await store.setJSON(EVENTS_KEY, []);
     return jsonResponse({ ok: true, count: 0 });
   }

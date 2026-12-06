@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, BarChart3, Clock, RefreshCw, Trash2, Users, X } from 'lucide-react';
+import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { Activity, BarChart3, Clock, Lock, RefreshCw, Trash2, Users, X } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -27,18 +27,31 @@ interface LiveStatsModalProps {
 
 const FEATURE_COLORS = ['#1d4ed8', '#047857', '#b45309', '#7c3aed', '#b91c1c'];
 
+const SESSION_KEY_STORAGE = 'subguard_admin_key_session';
+
 export default function LiveStatsModal({ isOpen, onClose, onNotify }: LiveStatsModalProps) {
   const [events, setEvents] = useState<StatEvent[]>([]);
   const [source, setSource] = useState<'cloud' | 'local'>('local');
   const [loading, setLoading] = useState(false);
+  const [adminKey, setAdminKey] = useState(() => {
+    try {
+      return sessionStorage.getItem(SESSION_KEY_STORAGE) ?? '';
+    } catch {
+      return '';
+    }
+  });
+  const [keyInput, setKeyInput] = useState(adminKey);
+  const [authError, setAuthError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (overrideKey?: string) => {
+    const keyToUse = overrideKey !== undefined ? overrideKey : adminKey;
     setLoading(true);
-    const res = await fetchStatEvents();
+    const res = await fetchStatEvents(keyToUse);
     setEvents(res.events);
     setSource(res.source);
+    setAuthError(res.authError ?? null);
     setLoading(false);
-  }, []);
+  }, [adminKey]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -55,9 +68,25 @@ export default function LiveStatsModal({ isOpen, onClose, onNotify }: LiveStatsM
   if (!isOpen) return null;
 
   const handleClear = async () => {
-    await clearStatEvents();
+    const err = await clearStatEvents(adminKey);
+    if (err) {
+      setAuthError(err);
+      return;
+    }
     await refresh();
     onNotify('Cleared recorded stats');
+  };
+
+  const handleUnlock = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = keyInput.trim();
+    setAdminKey(trimmed);
+    try {
+      sessionStorage.setItem(SESSION_KEY_STORAGE, trimmed);
+    } catch {
+      // ignore
+    }
+    await refresh(trimmed);
   };
 
   return (
@@ -79,7 +108,7 @@ export default function LiveStatsModal({ isOpen, onClose, onNotify }: LiveStatsM
             </span>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <button type="button" className="btn-secondary" onClick={refresh} disabled={loading}>
+            <button type="button" className="btn-secondary" onClick={() => refresh()} disabled={loading}>
               <RefreshCw size={14} />
               <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
             </button>
@@ -93,6 +122,35 @@ export default function LiveStatsModal({ isOpen, onClose, onNotify }: LiveStatsM
         </div>
 
         <div className="stats-modal-body">
+          {authError ? (
+            <form onSubmit={handleUnlock} className="side-card" style={{ maxWidth: 420, margin: '24px auto' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                <Lock size={18} />
+                <h3 style={{ margin: 0, fontSize: 16 }}>Owner Passcode Required</h3>
+              </div>
+              <p className="muted-copy" style={{ marginBottom: 12 }}>{authError}</p>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input
+                  type="password"
+                  placeholder="Enter STATS_ADMIN_KEY"
+                  value={keyInput}
+                  onChange={(e) => setKeyInput(e.target.value)}
+                  style={{
+                    flex: 1,
+                    height: 36,
+                    padding: '0 10px',
+                    border: '1px solid var(--border-strong)',
+                    borderRadius: 8,
+                  }}
+                  autoFocus
+                />
+                <button type="submit" className="btn-primary" disabled={loading}>
+                  Unlock
+                </button>
+              </div>
+            </form>
+          ) : (
+          <>
           <div className="metrics-grid" style={{ marginBottom: 16 }}>
             <div className="metric-cell">
               <span className="metric-label">
@@ -238,6 +296,8 @@ export default function LiveStatsModal({ isOpen, onClose, onNotify }: LiveStatsM
               )}
             </div>
           </div>
+          </>
+          )}
         </div>
       </div>
     </div>

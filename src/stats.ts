@@ -129,12 +129,24 @@ export function trackStat(
   }
 }
 
-export async function fetchStatEvents(): Promise<{
+export async function fetchStatEvents(adminKey: string): Promise<{
   events: StatEvent[];
   source: 'cloud' | 'local';
+  authError?: string;
 }> {
   try {
-    const res = await fetch('/api/stats', { cache: 'no-store' });
+    const res = await fetch('/api/stats', {
+      cache: 'no-store',
+      headers: adminKey ? { 'X-Stats-Key': adminKey } : undefined,
+    });
+    if (res.status === 401 || res.status === 403) {
+      const data = await res.json().catch(() => ({}));
+      return {
+        events: [],
+        source: 'cloud',
+        authError: data.error || 'Admin passcode required.',
+      };
+    }
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data.events)) {
@@ -142,22 +154,30 @@ export async function fetchStatEvents(): Promise<{
       }
     }
   } catch {
-    // fallback
+    // Running locally without Netlify Functions
   }
   return { events: readLocalEvents(), source: 'local' };
 }
 
-export async function clearStatEvents(): Promise<void> {
+export async function clearStatEvents(adminKey: string): Promise<string | null> {
   try {
     localStorage.removeItem(LOCAL_EVENTS_KEY);
   } catch {
     // ignore
   }
   try {
-    await fetch('/api/stats', { method: 'DELETE' });
+    const res = await fetch('/api/stats', {
+      method: 'DELETE',
+      headers: adminKey ? { 'X-Stats-Key': adminKey } : undefined,
+    });
+    if (res.status === 401 || res.status === 403) {
+      const data = await res.json().catch(() => ({}));
+      return data.error || 'Unauthorized';
+    }
   } catch {
     // ignore
   }
+  return null;
 }
 
 export const STAT_EVENT_LABELS: Record<string, string> = {
