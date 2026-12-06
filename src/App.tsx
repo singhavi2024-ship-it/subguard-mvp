@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -35,8 +35,9 @@ import {
 } from './utils';
 import { SubscriptionModal } from './components/SubscriptionModal';
 import { WelcomeScreen } from './components/WelcomeScreen';
-import { LiveStatsModal } from './components/LiveStatsModal';
 import { UserMode, trackStat } from './stats';
+
+const LiveStatsModal = lazy(() => import('./components/LiveStatsModal'));
 
 const STORAGE_KEY = 'subguard_subscriptions_v1';
 const CURRENCY_KEY = 'subguard_currency_v1';
@@ -133,6 +134,7 @@ export default function App() {
   });
   const [editingSub, setEditingSub] = useState<Subscription | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [lastDeleted, setLastDeleted] = useState<Subscription | null>(null);
 
   useEffect(() => {
     if (!userMode) return;
@@ -197,12 +199,14 @@ export default function App() {
     }
   }, [reminderDays]);
 
-  const showToast = (msg: string) => {
+  const showToast = (msg: string, deletedItem: Subscription | null = null) => {
     setToast(msg);
+    setLastDeleted(deletedItem);
     window.clearTimeout((window as unknown as { __sgToast?: number }).__sgToast);
     (window as unknown as { __sgToast?: number }).__sgToast = window.setTimeout(() => {
       setToast(null);
-    }, 2800);
+      setLastDeleted(null);
+    }, deletedItem ? 4200 : 2800);
   };
 
   const summary = useMemo(() => {
@@ -359,7 +363,14 @@ export default function App() {
       monthlyInr: monthly,
       meta: { name: sub.name },
     });
-    showToast(`Removed ${sub.name}`);
+    showToast(`Removed ${sub.name}`, sub);
+  };
+
+  const handleUndoDelete = () => {
+    if (!lastDeleted) return;
+    const restored = lastDeleted;
+    setSubscriptions((prev) => [restored, ...prev]);
+    showToast(`Restored ${restored.name}`);
   };
 
   const handleCycleStatus = (id: string) => {
@@ -403,11 +414,15 @@ export default function App() {
     return (
       <>
         <WelcomeScreen onChooseDemo={handleChooseDemo} onSignIn={handleSignIn} />
-        <LiveStatsModal
-          isOpen={statsOpen}
-          onClose={() => setStatsOpen(false)}
-          onNotify={showToast}
-        />
+        {statsOpen && (
+          <Suspense fallback={null}>
+            <LiveStatsModal
+              isOpen={statsOpen}
+              onClose={() => setStatsOpen(false)}
+              onNotify={(m) => showToast(m)}
+            />
+          </Suspense>
+        )}
       </>
     );
   }
@@ -863,15 +878,24 @@ export default function App() {
         onSave={handleSave}
       />
 
-      <LiveStatsModal
-        isOpen={statsOpen}
-        onClose={() => setStatsOpen(false)}
-        onNotify={showToast}
-      />
+      {statsOpen && (
+        <Suspense fallback={null}>
+          <LiveStatsModal
+            isOpen={statsOpen}
+            onClose={() => setStatsOpen(false)}
+            onNotify={(m) => showToast(m)}
+          />
+        </Suspense>
+      )}
 
       {toast && (
         <div className="toast" role="status" aria-live="polite">
-          {toast}
+          <span>{toast}</span>
+          {lastDeleted && (
+            <button type="button" className="toast-undo-btn" onClick={handleUndoDelete}>
+              Undo
+            </button>
+          )}
         </div>
       )}
     </div>

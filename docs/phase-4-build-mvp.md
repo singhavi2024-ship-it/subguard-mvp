@@ -15,17 +15,11 @@
 
 ## 3. Implemented MVP Features
 * **Spend Summary Strip:** Live calculation of Monthly Spend, Annual Total, Renewals Due in 7 Days, and Potential Annual Savings (from items tagged `Plan to Cancel`), normalizing weekly (`×52/12`), monthly (`×1`), and yearly (`/12`) billing cycles.
-
-
 * **7-Day Renewal Radar:** Automatically surfaces services and free trials renewing within 7 days, with urgency pills, selectable alert lead time (`1`, `3`, or `7` days before), one-click **Google Calendar** links, and **`.ics`** reminder downloads.
-
 * **Quick-Add & Edit Modal:** Indian student quick-fill presets (`Spotify Student`, `YouTube Premium Student`, `Netflix Mobile`, `Swiggy One`, `ChatGPT Go`, `Google One 100GB`, `Local Gym`), smart default renewal dates (30 days for regular plans, 7 days for free trials), and inline validation.
-
-* **Interactive Audit Ledger:** Search, filter (`All`, `Keeping`, `Reviewing`, `Plan to Cancel`, `Trials`), sort (`Renewal date`, `Highest cost`, `Name A–Z`), and one-click status cycling with clear helper text confirming tags are personal only.
-
+* **Interactive Audit Ledger:** Search, filter (`All`, `Keeping`, `Reviewing`, `Plan to Cancel`, `Trials`), sort (`Renewal date`, `Highest cost`, `Name A–Z`), one-click status cycling, and accidental-delete **Undo** support.
 * **Category Spend Breakdown:** Live horizontal bar breakdown of monthly spend by category.
-
-* **Portability:** Multi-currency switcher (`INR ₹`, `USD $`, `EUR €`, `GBP £`), prominent **Export CSV** controls, and one-click sample data reset.
+* **Portability & Performance:** Multi-currency switcher (`INR ₹`, `USD $`, `EUR €`, `GBP £`), prominent **Export CSV** controls, one-click sample data reset, and lazy-loaded (`React.lazy`) stats charting for fast initial load.
 
 ### Written Justification for Additions Beyond Core Ledger
 * **Two-Option Entry (`Preview Demo` vs. `Custom Ledger`):** Lets evaluators preview pre-populated Indian student test data immediately while giving usability testers an empty workspace for Task 2 without collecting passwords or personal data.

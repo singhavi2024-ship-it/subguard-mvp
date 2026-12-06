@@ -27,7 +27,7 @@ interface LiveStatsModalProps {
 
 const FEATURE_COLORS = ['#1d4ed8', '#047857', '#b45309', '#7c3aed', '#b91c1c'];
 
-export function LiveStatsModal({ isOpen, onClose, onNotify }: LiveStatsModalProps) {
+export default function LiveStatsModal({ isOpen, onClose, onNotify }: LiveStatsModalProps) {
   const [events, setEvents] = useState<StatEvent[]>([]);
   const [source, setSource] = useState<'cloud' | 'local'>('local');
   const [loading, setLoading] = useState(false);
@@ -41,10 +41,14 @@ export function LiveStatsModal({ isOpen, onClose, onNotify }: LiveStatsModalProp
   }, []);
 
   useEffect(() => {
-    if (isOpen) {
-      refresh();
-    }
-  }, [isOpen, refresh]);
+    if (!isOpen) return;
+    refresh();
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, refresh, onClose]);
 
   const stats = useMemo(() => aggregateStats(events), [events]);
 

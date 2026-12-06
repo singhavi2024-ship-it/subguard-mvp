@@ -156,7 +156,7 @@ export function SubscriptionModal({
                   className="preset-chip"
                   onClick={() => applyPreset(p)}
                 >
-                  {p.name}
+                  {p.name}{currency === 'INR' ? ` · ₹${p.price}` : ''}
                 </button>
               ))}
             </div>
