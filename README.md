@@ -3,6 +3,7 @@
 A privacy-first personal subscription and free-trial renewal tracker built with React, TypeScript, and Vite for Indian college students (`INR ₹` / UPI AutoPay context). Zero bank login, passwords, or payment details required.
 
 - **Live App:** https://subguard-mvp.netlify.app/
+- **Owner Stats Dashboard (Passcode-Protected):** https://subguard-mvp.netlify.app/?stats=1 *(requires `STATS_ADMIN_KEY`)*
 - **Repository:** https://github.com/singhavi2024-ship-it/subguard-mvp
 
 ## 5-Phase Documentation
