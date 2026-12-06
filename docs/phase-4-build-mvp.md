@@ -24,9 +24,6 @@
 ---
 
 ## 4. Submission Artifacts
-* **Live Deployed URL:** `[Add Netlify / Vercel URL]`
+
+* **Live Deployed URL:** https://subguard-mvp.netlify.app/
 * **GitHub Repository:** https://github.com/singhavi2024-ship-it/subguard-mvp
-* **Demo / Screenshots:**
-  1. `[Screenshot 1 — Main Dashboard with Spend Summary & 7-Day Renewal Radar in ₹]`
-  2. `[Screenshot 2 — Add Subscription Modal with Quick-Fill Presets]`
-  3. `[Screenshot 3 — Category Breakdown & Google Calendar / CSV Export]`
