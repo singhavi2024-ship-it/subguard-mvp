@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  BarChart3,
   CalendarPlus,
   Download,
   ExternalLink,
+  LogOut,
   Pencil,
   Plus,
   RotateCcw,
@@ -32,16 +34,56 @@ import {
   toMonthlyCost,
 } from './utils';
 import { SubscriptionModal } from './components/SubscriptionModal';
+import { WelcomeScreen } from './components/WelcomeScreen';
+import { LiveStatsModal } from './components/LiveStatsModal';
+import { UserMode, trackStat } from './stats';
 
 const STORAGE_KEY = 'subguard_subscriptions_v1';
 const CURRENCY_KEY = 'subguard_currency_v1';
 const REMINDER_DAYS_KEY = 'subguard_reminder_days_v1';
+const MODE_KEY = 'subguard_mode_v1';
+const USER_NAME_KEY = 'subguard_user_name_v1';
 
 type FilterTab = 'all' | AuditStatus | 'trials';
 type SortOption = 'renewal' | 'cost-desc' | 'name';
 type ReminderLeadDays = 1 | 3 | 7;
 
-function loadInitialSubscriptions(): Subscription[] {
+function accountStorageKey(name: string): string {
+  const slug = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'default';
+  return `subguard_subs_${slug}_v1`;
+}
+
+function loadInitialMode(): UserMode | null {
+  try {
+    const raw = localStorage.getItem(MODE_KEY);
+    return raw === 'demo' || raw === 'account' ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+function loadInitialUserName(): string {
+  try {
+    return localStorage.getItem(USER_NAME_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function loadSubscriptionsFor(mode: UserMode | null, userName: string): Subscription[] {
+  if (mode === 'demo') {
+    return createSampleSubscriptions();
+  }
+  if (mode === 'account' && userName.trim()) {
+    try {
+      const raw = localStorage.getItem(accountStorageKey(userName));
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return createSampleSubscriptions();
@@ -71,23 +113,73 @@ function loadInitialReminderDays(): ReminderLeadDays {
 }
 
 export default function App() {
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>(loadInitialSubscriptions);
+  const [userMode, setUserMode] = useState<UserMode | null>(loadInitialMode);
+  const [userName, setUserName] = useState<string>(loadInitialUserName);
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>(() =>
+    loadSubscriptionsFor(loadInitialMode(), loadInitialUserName())
+  );
   const [currency, setCurrency] = useState<CurrencyCode>(loadInitialCurrency);
   const [reminderDays, setReminderDays] = useState<ReminderLeadDays>(loadInitialReminderDays);
   const [search, setSearch] = useState('');
   const [filterTab, setFilterTab] = useState<FilterTab>('all');
   const [sortBy, setSortBy] = useState<SortOption>('renewal');
   const [modalOpen, setModalOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('stats') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [editingSub, setEditingSub] = useState<Subscription | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!userMode) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(subscriptions));
+      localStorage.setItem(MODE_KEY, userMode);
+      if (userMode === 'account' && userName.trim()) {
+        localStorage.setItem(USER_NAME_KEY, userName.trim());
+        localStorage.setItem(accountStorageKey(userName), JSON.stringify(subscriptions));
+      } else if (userMode === 'demo') {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(subscriptions));
+      }
     } catch {
       // Ignore storage quota issues
     }
-  }, [subscriptions]);
+  }, [subscriptions, userMode, userName]);
+
+  useEffect(() => {
+    if (!userMode) return;
+    let lastPing = Date.now();
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        const elapsed = Math.max(1, Math.round((Date.now() - lastPing) / 1000));
+        lastPing = Date.now();
+        trackStat('session_ping', { mode: userMode, userName, durationSec: elapsed });
+      } else {
+        lastPing = Date.now();
+      }
+    }, 15000);
+
+    const handleHide = () => {
+      if (document.visibilityState === 'hidden') {
+        const elapsed = Math.round((Date.now() - lastPing) / 1000);
+        if (elapsed >= 2) {
+          lastPing = Date.now();
+          trackStat('session_ping', { mode: userMode, userName, durationSec: elapsed, useBeacon: true });
+        }
+      } else {
+        lastPing = Date.now();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleHide);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleHide);
+    };
+  }, [userMode, userName]);
 
   useEffect(() => {
     try {
@@ -187,25 +279,101 @@ export default function App() {
       });
   }, [subscriptions, filterTab, search, sortBy]);
 
+  const handleChooseDemo = () => {
+    setUserMode('demo');
+    setUserName('');
+    const demoSubs = createSampleSubscriptions();
+    setSubscriptions(demoSubs);
+    setFilterTab('all');
+    setSearch('');
+    trackStat('mode_selected', { mode: 'demo' });
+  };
+
+  const handleSignIn = (name: string) => {
+    const clean = name.trim();
+    const existing = loadSubscriptionsFor('account', clean);
+    const monthly = Math.round(
+      existing.reduce((acc, s) => acc + toMonthlyCost(s.price, s.cycle), 0)
+    );
+    setUserMode('account');
+    setUserName(clean);
+    setSubscriptions(existing);
+    setFilterTab('all');
+    setSearch('');
+    trackStat('mode_selected', {
+      mode: 'account',
+      userName: clean,
+      subCount: existing.length,
+      monthlyInr: monthly,
+    });
+    showToast(`Welcome, ${clean}! Add your subscriptions to start tracking.`);
+  };
+
+  const handleSwitchMode = () => {
+    try {
+      localStorage.removeItem(MODE_KEY);
+    } catch {
+      // ignore
+    }
+    setUserMode(null);
+  };
+
   const handleSave = (data: Omit<Subscription, 'id'>, existingId?: string) => {
+    const mode = userMode ?? 'demo';
     if (existingId) {
-      setSubscriptions((prev) => prev.map((s) => (s.id === existingId ? { ...data, id: existingId } : s)));
+      const next = subscriptions.map((s) => (s.id === existingId ? { ...data, id: existingId } : s));
+      setSubscriptions(next);
+      const monthly = Math.round(next.reduce((acc, s) => acc + toMonthlyCost(s.price, s.cycle), 0));
+      trackStat('sub_edited', {
+        mode,
+        userName,
+        subCount: next.length,
+        monthlyInr: monthly,
+        meta: { name: data.name },
+      });
       showToast(`Updated ${data.name}`);
     } else {
       const id = `sub-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      setSubscriptions((prev) => [{ ...data, id }, ...prev]);
+      const next = [{ ...data, id }, ...subscriptions];
+      setSubscriptions(next);
+      const monthly = Math.round(next.reduce((acc, s) => acc + toMonthlyCost(s.price, s.cycle), 0));
+      trackStat('sub_added', {
+        mode,
+        userName,
+        subCount: next.length,
+        monthlyInr: monthly,
+        meta: { name: data.name },
+      });
       showToast(`Added ${data.name}`);
     }
   };
 
   const handleDelete = (sub: Subscription) => {
-    setSubscriptions((prev) => prev.filter((s) => s.id !== sub.id));
+    const next = subscriptions.filter((s) => s.id !== sub.id);
+    setSubscriptions(next);
+    const monthly = Math.round(next.reduce((acc, s) => acc + toMonthlyCost(s.price, s.cycle), 0));
+    trackStat('sub_deleted', {
+      mode: userMode ?? 'demo',
+      userName,
+      subCount: next.length,
+      monthlyInr: monthly,
+      meta: { name: sub.name },
+    });
     showToast(`Removed ${sub.name}`);
   };
 
   const handleCycleStatus = (id: string) => {
     setSubscriptions((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, status: nextStatus(s.status) } : s))
+      prev.map((s) => {
+        if (s.id !== id) return s;
+        const next = nextStatus(s.status);
+        trackStat('status_cycled', {
+          mode: userMode ?? 'demo',
+          userName,
+          meta: { name: s.name, status: next },
+        });
+        return { ...s, status: next };
+      })
     );
   };
 
@@ -231,6 +399,19 @@ export default function App() {
     setModalOpen(true);
   };
 
+  if (!userMode) {
+    return (
+      <>
+        <WelcomeScreen onChooseDemo={handleChooseDemo} onSignIn={handleSignIn} />
+        <LiveStatsModal
+          isOpen={statsOpen}
+          onClose={() => setStatsOpen(false)}
+          onNotify={showToast}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -239,11 +420,24 @@ export default function App() {
             <ShieldCheck size={22} className="brand-icon" />
             <div>
               <h1 className="brand-name">SubGuard</h1>
-              <p className="brand-tagline">Private subscription &amp; free-trial ledger — stored locally on your device</p>
+              <p className="brand-tagline">
+                {userMode === 'account'
+                  ? `Signed in as ${userName} — saved locally on your device`
+                  : 'Demo Preview — sample Indian student subscriptions'}
+              </p>
             </div>
           </div>
 
           <div className="topbar-actions">
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={handleSwitchMode}
+              title="Switch between Demo Preview and Personal Sign-In"
+            >
+              <LogOut size={14} />
+              <span>{userMode === 'account' ? 'Switch user' : 'Sign in & add yours'}</span>
+            </button>
             <select
               id="currency-select"
               name="currency"
@@ -265,6 +459,7 @@ export default function App() {
               disabled={subscriptions.length === 0}
               onClick={() => {
                 exportCsv(subscriptions, currency);
+                trackStat('csv_exported', { mode: userMode, userName });
                 showToast('Exported CSV report');
               }}
             >
@@ -370,6 +565,7 @@ export default function App() {
                         href={buildGoogleCalendarUrl(sub, currency, reminderDays)}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={() => trackStat('calendar_google', { mode: userMode, userName, meta: { name: sub.name } })}
                         title={`Add ${reminderDays}-day-before alert directly to Google Calendar`}
                       >
                         <ExternalLink size={14} />
@@ -380,6 +576,7 @@ export default function App() {
                         className="btn-ghost"
                         onClick={() => {
                           exportCalendarReminder(sub, currency, reminderDays);
+                          trackStat('calendar_ics', { mode: userMode, userName, meta: { name: sub.name } });
                           showToast(`Saved ${reminderDays}d-before .ics alert for ${sub.name}`);
                         }}
                         title={`Download ${reminderDays}-day-before .ics calendar reminder`}
@@ -453,6 +650,7 @@ export default function App() {
                   disabled={subscriptions.length === 0}
                   onClick={() => {
                     exportCsv(subscriptions, currency);
+                    trackStat('csv_exported', { mode: userMode, userName });
                     showToast('Exported CSV report');
                   }}
                   title="Download all tracked apps as CSV"
@@ -553,6 +751,7 @@ export default function App() {
                                 href={buildGoogleCalendarUrl(sub, currency, reminderDays)}
                                 target="_blank"
                                 rel="noopener noreferrer"
+                                onClick={() => trackStat('calendar_google', { mode: userMode, userName, meta: { name: sub.name } })}
                                 aria-label={`Add ${sub.name} to Google Calendar`}
                                 title={`Add ${reminderDays}d-before reminder to Google Calendar`}
                               >
@@ -563,6 +762,7 @@ export default function App() {
                                 className="icon-btn"
                                 onClick={() => {
                                   exportCalendarReminder(sub, currency, reminderDays);
+                                  trackStat('calendar_ics', { mode: userMode, userName, meta: { name: sub.name } });
                                   showToast(`Saved ${reminderDays}d-before .ics alert for ${sub.name}`);
                                 }}
                                 aria-label={`Calendar reminder for ${sub.name}`}
@@ -647,12 +847,26 @@ export default function App() {
         </div>
       </main>
 
+      <footer className="app-footer">
+        <span>SubGuard — Zero-login subscription &amp; free-trial tracker</span>
+        <button type="button" className="btn-ghost" onClick={() => setStatsOpen(true)}>
+          <BarChart3 size={14} />
+          <span>Live User Stats</span>
+        </button>
+      </footer>
+
       <SubscriptionModal
         isOpen={modalOpen}
         editing={editingSub}
         currency={currency}
         onClose={() => setModalOpen(false)}
         onSave={handleSave}
+      />
+
+      <LiveStatsModal
+        isOpen={statsOpen}
+        onClose={() => setStatsOpen(false)}
+        onNotify={showToast}
       />
 
       {toast && (
