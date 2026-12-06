@@ -1,11 +1,8 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle,
-  CalendarPlus,
+  ChevronRight,
   Download,
-  ExternalLink,
   LogOut,
-  Pencil,
   Plus,
   RotateCcw,
   Search,
@@ -16,12 +13,12 @@ import {
   AuditStatus,
   CATEGORIES,
   CURRENCIES,
+  Category,
   CurrencyCode,
   Subscription,
   createSampleSubscriptions,
 } from './types';
 import {
-  buildGoogleCalendarUrl,
   daysUntil,
   exportCalendarReminder,
   exportCsv,
@@ -35,6 +32,8 @@ import {
 } from './utils';
 import { SubscriptionModal } from './components/SubscriptionModal';
 import { WelcomeScreen } from './components/WelcomeScreen';
+import { PolarOverviewCard } from './components/PolarOverviewCard';
+import { DetailInspector } from './components/DetailInspector';
 import { UserMode, trackStat } from './stats';
 
 const LiveStatsModal = lazy(() => import('./components/LiveStatsModal'));
@@ -45,7 +44,7 @@ const REMINDER_DAYS_KEY = 'subguard_reminder_days_v1';
 const MODE_KEY = 'subguard_mode_v1';
 const USER_NAME_KEY = 'subguard_user_name_v1';
 
-type FilterTab = 'all' | AuditStatus | 'trials';
+type NavFilter = 'all' | 'due-soon' | 'trials' | AuditStatus;
 type SortOption = 'renewal' | 'cost-desc' | 'name';
 type ReminderLeadDays = 1 | 3 | 7;
 
@@ -72,9 +71,7 @@ function loadInitialUserName(): string {
 }
 
 function loadSubscriptionsFor(mode: UserMode | null, userName: string): Subscription[] {
-  if (mode === 'demo') {
-    return createSampleSubscriptions();
-  }
+  if (mode === 'demo') return createSampleSubscriptions();
   if (mode === 'account' && userName.trim()) {
     try {
       const raw = localStorage.getItem(accountStorageKey(userName));
@@ -122,8 +119,11 @@ export default function App() {
   const [currency, setCurrency] = useState<CurrencyCode>(loadInitialCurrency);
   const [reminderDays, setReminderDays] = useState<ReminderLeadDays>(loadInitialReminderDays);
   const [search, setSearch] = useState('');
-  const [filterTab, setFilterTab] = useState<FilterTab>('all');
+  const [navFilter, setNavFilter] = useState<NavFilter>('all');
+  const [categoryFilter, setCategoryFilter] = useState<Category | null>(null);
   const [sortBy, setSortBy] = useState<SortOption>('renewal');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(() => {
     try {
@@ -147,9 +147,25 @@ export default function App() {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(subscriptions));
       }
     } catch {
-      // Ignore storage quota issues
+      // ignore
     }
   }, [subscriptions, userMode, userName]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CURRENCY_KEY, currency);
+    } catch {
+      // ignore
+    }
+  }, [currency]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(REMINDER_DAYS_KEY, String(reminderDays));
+    } catch {
+      // ignore
+    }
+  }, [reminderDays]);
 
   useEffect(() => {
     if (!userMode) return;
@@ -183,22 +199,6 @@ export default function App() {
     };
   }, [userMode, userName]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(CURRENCY_KEY, currency);
-    } catch {
-      // Ignore storage quota issues
-    }
-  }, [currency]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(REMINDER_DAYS_KEY, String(reminderDays));
-    } catch {
-      // Ignore storage quota issues
-    }
-  }, [reminderDays]);
-
   const showToast = (msg: string, deletedItem: Subscription | null = null) => {
     setToast(msg);
     setLastDeleted(deletedItem);
@@ -213,7 +213,10 @@ export default function App() {
     let monthlyTotal = 0;
     let annualTotal = 0;
     let potentialAnnualSavings = 0;
-    const dueSoon: Subscription[] = [];
+    let dueSoonCount = 0;
+    let dueSoonAmount = 0;
+    let trialsCount = 0;
+    let cancelCount = 0;
 
     for (const sub of subscriptions) {
       const m = toMonthlyCost(sub.price, sub.cycle);
@@ -222,50 +225,52 @@ export default function App() {
       annualTotal += a;
       if (sub.status === 'cancel') {
         potentialAnnualSavings += a;
+        cancelCount++;
       }
-      const d = daysUntil(sub.nextRenewal);
-      if (d <= 7) {
-        dueSoon.push(sub);
+      if (sub.isTrial) trialsCount++;
+      if (daysUntil(sub.nextRenewal) <= 7) {
+        dueSoonCount++;
+        dueSoonAmount += sub.price;
       }
     }
-
-    dueSoon.sort((a, b) => daysUntil(a.nextRenewal) - daysUntil(b.nextRenewal));
-    const dueSoonAmount = dueSoon.reduce((acc, s) => acc + s.price, 0);
 
     return {
       monthlyTotal,
       annualTotal,
       potentialAnnualSavings,
-      dueSoon,
+      dueSoonCount,
       dueSoonAmount,
+      trialsCount,
+      cancelCount,
     };
   }, [subscriptions]);
 
   const categoryBreakdown = useMemo(() => {
-    const totals = new Map<string, number>();
+    const totals = new Map<Category, number>();
     for (const cat of CATEGORIES) totals.set(cat, 0);
     for (const sub of subscriptions) {
       totals.set(sub.category, (totals.get(sub.category) ?? 0) + toMonthlyCost(sub.price, sub.cycle));
     }
-    const entries = Array.from(totals.entries())
+    return Array.from(totals.entries())
       .filter(([, amount]) => amount > 0)
-      .sort((a, b) => b[1] - a[1]);
-    const total = summary.monthlyTotal || 1;
-    return entries.map(([category, amount]) => ({
-      category,
-      amount,
-      percent: Math.round((amount / total) * 100),
-    }));
+      .sort((a, b) => b[1] - a[1])
+      .map(([category, amount]) => ({
+        category,
+        amount,
+        percent: summary.monthlyTotal > 0 ? Math.round((amount / summary.monthlyTotal) * 100) : 0,
+      }));
   }, [subscriptions, summary.monthlyTotal]);
 
   const filteredSubs = useMemo(() => {
     const query = search.trim().toLowerCase();
     return subscriptions
       .filter((sub) => {
-        if (filterTab === 'trials' && !sub.isTrial) return false;
-        if ((filterTab === 'keep' || filterTab === 'review' || filterTab === 'cancel') && sub.status !== filterTab) {
+        if (navFilter === 'due-soon' && daysUntil(sub.nextRenewal) > 7) return false;
+        if (navFilter === 'trials' && !sub.isTrial) return false;
+        if ((navFilter === 'keep' || navFilter === 'review' || navFilter === 'cancel') && sub.status !== navFilter) {
           return false;
         }
+        if (categoryFilter && sub.category !== categoryFilter) return false;
         if (query) {
           const hay = `${sub.name} ${sub.category} ${sub.notes ?? ''}`.toLowerCase();
           if (!hay.includes(query)) return false;
@@ -281,14 +286,20 @@ export default function App() {
         }
         return daysUntil(a.nextRenewal) - daysUntil(b.nextRenewal);
       });
-  }, [subscriptions, filterTab, search, sortBy]);
+  }, [subscriptions, navFilter, categoryFilter, search, sortBy]);
+
+  const selectedSub = useMemo(() => {
+    if (filteredSubs.length === 0) return null;
+    const found = filteredSubs.find((s) => s.id === selectedId);
+    return found ?? filteredSubs[0];
+  }, [filteredSubs, selectedId]);
 
   const handleChooseDemo = () => {
     setUserMode('demo');
     setUserName('');
-    const demoSubs = createSampleSubscriptions();
-    setSubscriptions(demoSubs);
-    setFilterTab('all');
+    setSubscriptions(createSampleSubscriptions());
+    setNavFilter('all');
+    setCategoryFilter(null);
     setSearch('');
     trackStat('mode_selected', { mode: 'demo' });
   };
@@ -296,13 +307,12 @@ export default function App() {
   const handleSignIn = (name: string) => {
     const clean = name.trim();
     const existing = loadSubscriptionsFor('account', clean);
-    const monthly = Math.round(
-      existing.reduce((acc, s) => acc + toMonthlyCost(s.price, s.cycle), 0)
-    );
+    const monthly = Math.round(existing.reduce((acc, s) => acc + toMonthlyCost(s.price, s.cycle), 0));
     setUserMode('account');
     setUserName(clean);
     setSubscriptions(existing);
-    setFilterTab('all');
+    setNavFilter('all');
+    setCategoryFilter(null);
     setSearch('');
     trackStat('mode_selected', {
       mode: 'account',
@@ -327,27 +337,17 @@ export default function App() {
     if (existingId) {
       const next = subscriptions.map((s) => (s.id === existingId ? { ...data, id: existingId } : s));
       setSubscriptions(next);
+      setSelectedId(existingId);
       const monthly = Math.round(next.reduce((acc, s) => acc + toMonthlyCost(s.price, s.cycle), 0));
-      trackStat('sub_edited', {
-        mode,
-        userName,
-        subCount: next.length,
-        monthlyInr: monthly,
-        meta: { name: data.name },
-      });
+      trackStat('sub_edited', { mode, userName, subCount: next.length, monthlyInr: monthly, meta: { name: data.name } });
       showToast(`Updated ${data.name}`);
     } else {
       const id = `sub-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       const next = [{ ...data, id }, ...subscriptions];
       setSubscriptions(next);
+      setSelectedId(id);
       const monthly = Math.round(next.reduce((acc, s) => acc + toMonthlyCost(s.price, s.cycle), 0));
-      trackStat('sub_added', {
-        mode,
-        userName,
-        subCount: next.length,
-        monthlyInr: monthly,
-        meta: { name: data.name },
-      });
+      trackStat('sub_added', { mode, userName, subCount: next.length, monthlyInr: monthly, meta: { name: data.name } });
       showToast(`Added ${data.name}`);
     }
   };
@@ -355,14 +355,9 @@ export default function App() {
   const handleDelete = (sub: Subscription) => {
     const next = subscriptions.filter((s) => s.id !== sub.id);
     setSubscriptions(next);
+    setMobileInspectorOpen(false);
     const monthly = Math.round(next.reduce((acc, s) => acc + toMonthlyCost(s.price, s.cycle), 0));
-    trackStat('sub_deleted', {
-      mode: userMode ?? 'demo',
-      userName,
-      subCount: next.length,
-      monthlyInr: monthly,
-      meta: { name: sub.name },
-    });
+    trackStat('sub_deleted', { mode: userMode ?? 'demo', userName, subCount: next.length, monthlyInr: monthly, meta: { name: sub.name } });
     showToast(`Removed ${sub.name}`, sub);
   };
 
@@ -370,33 +365,37 @@ export default function App() {
     if (!lastDeleted) return;
     const restored = lastDeleted;
     setSubscriptions((prev) => [restored, ...prev]);
+    setSelectedId(restored.id);
     showToast(`Restored ${restored.name}`);
   };
 
-  const handleCycleStatus = (id: string) => {
+  const handleSetStatus = (id: string, status: AuditStatus) => {
     setSubscriptions((prev) =>
       prev.map((s) => {
         if (s.id !== id) return s;
-        const next = nextStatus(s.status);
-        trackStat('status_cycled', {
-          mode: userMode ?? 'demo',
-          userName,
-          meta: { name: s.name, status: next },
-        });
-        return { ...s, status: next };
+        trackStat('status_cycled', { mode: userMode ?? 'demo', userName, meta: { name: s.name, status } });
+        return { ...s, status };
       })
     );
   };
 
+  const handleCycleStatus = (id: string) => {
+    const sub = subscriptions.find((s) => s.id === id);
+    if (!sub) return;
+    handleSetStatus(id, nextStatus(sub.status));
+  };
+
   const handleLoadDemo = () => {
     setSubscriptions(createSampleSubscriptions());
-    setFilterTab('all');
+    setNavFilter('all');
+    setCategoryFilter(null);
     setSearch('');
     showToast('Loaded sample subscriptions');
   };
 
   const handleClearAll = () => {
     setSubscriptions([]);
+    setMobileInspectorOpen(false);
     showToast('Cleared all subscriptions');
   };
 
@@ -428,31 +427,42 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="brand">
-            <ShieldCheck size={22} className="brand-icon" />
-            <div>
-              <h1 className="brand-name">SubGuard</h1>
-              <p className="brand-tagline">
-                {userMode === 'account'
-                  ? `Workspace: ${userName} — stored locally on your device (no personal/payment data)`
-                  : 'Demo Preview — sample Indian student test data'}
-              </p>
-            </div>
+    <div className="polar-app">
+      {/* Structured Polar Top Navigation Bar */}
+      <header className="polar-app-nav">
+        <div className="polar-app-nav-inner">
+          <div className="polar-nav-left">
+            <span className="polar-logo-mark" aria-hidden="true">
+              <ShieldCheck size={15} />
+            </span>
+            <span className="polar-logo-text">SubGuard</span>
+
+            <nav className="polar-top-links" aria-label="Filter subscriptions">
+              {(
+                [
+                  ['all', 'Overview', subscriptions.length],
+                  ['due-soon', 'Due 7d', summary.dueSoonCount],
+                  ['trials', 'Free Trials', summary.trialsCount],
+                  ['cancel', 'Plan to Cancel', summary.cancelCount],
+                ] as [NavFilter, string, number][]
+              ).map(([key, label, count]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`polar-top-link ${navFilter === key && !categoryFilter ? 'active' : ''}`}
+                  onClick={() => {
+                    setNavFilter(key);
+                    setCategoryFilter(null);
+                  }}
+                >
+                  <span>{label}</span>
+                  <span className="polar-top-count mono">{count}</span>
+                </button>
+              ))}
+            </nav>
           </div>
 
-          <div className="topbar-actions">
-            <button
-              type="button"
-              className="btn-ghost"
-              onClick={handleSwitchMode}
-              title="Switch between Demo Preview and Personal Sign-In"
-            >
-              <LogOut size={14} />
-              <span>{userMode === 'account' ? 'Switch mode' : 'Start custom ledger'}</span>
-            </button>
+          <div className="polar-nav-right">
             <select
               id="currency-select"
               name="currency"
@@ -470,192 +480,69 @@ export default function App() {
 
             <button
               type="button"
-              className="btn-secondary"
+              className="polar-link-ghost"
               disabled={subscriptions.length === 0}
               onClick={() => {
                 exportCsv(subscriptions, currency);
                 trackStat('csv_exported', { mode: userMode, userName });
                 showToast('Exported CSV report');
               }}
+              title="Download CSV"
             >
-              <Download size={15} />
-              <span>Export CSV</span>
+              <Download size={14} />
+              <span>CSV</span>
             </button>
 
-            <button type="button" className="btn-primary" onClick={openAdd}>
-              <Plus size={16} />
-              <span>Add subscription</span>
+            <button type="button" className="polar-link-ghost" onClick={handleSwitchMode}>
+              <LogOut size={14} />
+              <span>{userMode === 'account' ? userName : 'Demo'}</span>
+            </button>
+
+            <button type="button" className="polar-pill-white" onClick={openAdd}>
+              <Plus size={14} />
+              <span>Add</span>
+              <ChevronRight size={13} />
             </button>
           </div>
         </div>
       </header>
 
-      <main className="main-container">
-        <section className="metrics-grid" aria-label="Spending summary">
-          <div className="metric-cell">
-            <span className="metric-label">Monthly spend</span>
-            <strong className="metric-value mono">{formatMoney(summary.monthlyTotal, currency)}</strong>
-            <span className="metric-sub">{subscriptions.length} active services</span>
-          </div>
+      {/* Main Structured 1160px Polar Container */}
+      <main className="polar-app-container">
+        <PolarOverviewCard
+          subscriptions={subscriptions}
+          monthlyTotal={summary.monthlyTotal}
+          annualTotal={summary.annualTotal}
+          potentialAnnualSavings={summary.potentialAnnualSavings}
+          dueSoonCount={summary.dueSoonCount}
+          dueSoonAmount={summary.dueSoonAmount}
+          currency={currency}
+          userLabel={userMode === 'account' ? `${userName}’s ledger` : 'Demo workspace'}
+          onSelectSub={(id) => {
+            setSelectedId(id);
+            setMobileInspectorOpen(true);
+          }}
+        />
 
-          <div className="metric-cell">
-            <span className="metric-label">Annual total</span>
-            <strong className="metric-value mono">{formatMoney(summary.annualTotal, currency)}</strong>
-            <span className="metric-sub">Projected 12-month cost</span>
-          </div>
-
-          <div className="metric-cell">
-            <span className="metric-label">Due in 7 days</span>
-            <strong className={`metric-value mono ${summary.dueSoon.length > 0 ? 'text-urgent' : ''}`}>
-              {summary.dueSoon.length} {summary.dueSoon.length === 1 ? 'renewal' : 'renewals'}
-            </strong>
-            <span className="metric-sub mono">{formatMoney(summary.dueSoonAmount, currency)} upcoming</span>
-          </div>
-
-          <div className="metric-cell">
-            <span className="metric-label">Potential annual savings</span>
-            <strong className="metric-value mono text-savings">
-              {formatMoney(summary.potentialAnnualSavings, currency)}
-            </strong>
-            <span className="metric-sub">From items tagged Plan to Cancel</span>
-          </div>
-        </section>
-
-        {summary.dueSoon.length > 0 && (
-          <section className="radar-panel" aria-label="Upcoming renewals">
-            <div className="radar-header">
-              <div className="radar-title-row">
-                <AlertTriangle size={17} className="text-urgent" />
-                <h2>Renewing within 7 days</h2>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <label htmlFor="reminder-lead-select" className="radar-hint">
-                  Alert lead time:
-                </label>
-                <select
-                  id="reminder-lead-select"
-                  className="sort-select"
-                  value={reminderDays}
-                  onChange={(e) => setReminderDays(Number(e.target.value) as ReminderLeadDays)}
-                  aria-label="Calendar reminder lead time"
-                >
-                  <option value={1}>1 day before</option>
-                  <option value={3}>3 days before</option>
-                  <option value={7}>7 days before</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="radar-list">
-              {summary.dueSoon.map((sub) => {
-                const days = daysUntil(sub.nextRenewal);
-                const urgent = days <= 3;
-                const badge = getServiceBadge(sub.name);
-                return (
-                  <div key={sub.id} className="radar-item">
-                    <div className="radar-item-left">
-                      <span
-                        className="service-avatar"
-                        style={{ background: badge.bg, color: badge.fg }}
-                        aria-hidden="true"
-                      >
-                        {badge.initials}
-                      </span>
-                      <div className="radar-item-info">
-                        <div className="radar-name-line">
-                          <strong>{sub.name}</strong>
-                          {sub.isTrial && <span className="trial-badge">Free trial</span>}
-                          <span className={`due-pill ${urgent ? 'due-urgent' : 'due-soon'}`}>
-                            {formatRenewalLabel(sub.nextRenewal)}
-                          </span>
-                        </div>
-                        <span className="radar-meta">
-                          <span className="mono">{formatMoney(sub.price, currency)}</span> / {sub.cycle}
-                          {sub.notes ? ` — ${sub.notes}` : ''}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="radar-item-actions">
-                      <button
-                        type="button"
-                        className={`status-pill status-${sub.status}`}
-                        onClick={() => handleCycleStatus(sub.id)}
-                        title="Personal audit tag only — does not cancel UPI/bank mandates. Click to cycle."
-                      >
-                        {statusLabel(sub.status)}
-                      </button>
-                      <a
-                        className="btn-ghost"
-                        href={buildGoogleCalendarUrl(sub, currency, reminderDays)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => trackStat('calendar_google', { mode: userMode, userName, meta: { name: sub.name } })}
-                        title={`Add ${reminderDays}-day-before alert directly to Google Calendar`}
-                      >
-                        <ExternalLink size={14} />
-                        <span>Google Cal</span>
-                      </a>
-                      <button
-                        type="button"
-                        className="btn-ghost"
-                        onClick={() => {
-                          exportCalendarReminder(sub, currency, reminderDays);
-                          trackStat('calendar_ics', { mode: userMode, userName, meta: { name: sub.name } });
-                          showToast(`Saved ${reminderDays}d-before .ics alert for ${sub.name}`);
-                        }}
-                        title={`Download ${reminderDays}-day-before .ics calendar reminder`}
-                      >
-                        <CalendarPlus size={15} />
-                        <span>.ics</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        <div className="workspace-grid">
-          <section className="ledger-panel" aria-label="Subscriptions ledger">
-            <div className="ledger-toolbar">
+        {/* Structured 2-Column Bento Workspace */}
+        <div className="polar-bento-grid">
+          {/* Left 66%: Structured Subscriptions Ledger + Category Breakdown */}
+          <div className="polar-left-stack">
+          <section className="polar-ledger-box" aria-label="Subscriptions ledger">
+            <div className="polar-ledger-toolbar">
               <div className="search-box">
-                <Search size={15} className="search-icon" />
+                <Search size={14} className="search-icon" />
                 <input
                   id="search-subscriptions"
                   name="search"
                   type="text"
-                  placeholder="Search services or notes..."
+                  placeholder="Filter by service, category, or notes..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
 
-              <div className="filter-row">
-                <div className="filter-tabs" role="tablist" aria-label="Filter subscriptions">
-                  {(
-                    [
-                      ['all', 'All'],
-                      ['keep', 'Keeping'],
-                      ['review', 'Reviewing'],
-                      ['cancel', 'Plan to Cancel'],
-                      ['trials', 'Trials'],
-                    ] as [FilterTab, string][]
-                  ).map(([key, label]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      role="tab"
-                      aria-selected={filterTab === key}
-                      className={`filter-tab ${filterTab === key ? 'active' : ''}`}
-                      onClick={() => setFilterTab(key)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-
+              <div className="polar-toolbar-right">
                 <select
                   id="sort-subscriptions"
                   name="sort"
@@ -664,171 +551,125 @@ export default function App() {
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
                 >
-                  <option value="renewal">Sort: Renewal date</option>
+                  <option value="renewal">Sort: Renewal</option>
                   <option value="cost-desc">Sort: Highest cost</option>
-                  <option value="name">Sort: Name A-Z</option>
+                  <option value="name">Sort: Name</option>
                 </select>
-
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  disabled={subscriptions.length === 0}
-                  onClick={() => {
-                    exportCsv(subscriptions, currency);
-                    trackStat('csv_exported', { mode: userMode, userName });
-                    showToast('Exported CSV report');
-                  }}
-                  title="Download all tracked apps as CSV"
-                >
-                  <Download size={14} />
-                  <span>Export CSV</span>
-                </button>
               </div>
             </div>
 
+            {categoryFilter && (
+              <div className="polar-active-filter">
+                <span>
+                  Category: <strong>{categoryFilter}</strong>
+                </span>
+                <button type="button" onClick={() => setCategoryFilter(null)}>
+                  Clear
+                </button>
+              </div>
+            )}
+
             {subscriptions.length === 0 ? (
-              <div className="empty-state">
+              <div className="polar-empty-state">
                 <h3>No subscriptions tracked yet</h3>
                 <p>
                   {userMode === 'demo'
-                    ? 'Add your first recurring service or load sample data to try out the audit workflow.'
-                    : 'Add your first recurring service or free trial to start tracking.'}
+                    ? 'Add a recurring service or reload sample test data.'
+                    : 'Add your first recurring app or free trial to start tracking renewals.'}
                 </p>
                 <div className="empty-actions">
-                  <button type="button" className="btn-primary" onClick={openAdd}>
-                    <Plus size={15} />
+                  <button type="button" className="polar-pill-white" onClick={openAdd}>
+                    <Plus size={14} />
                     <span>Add subscription</span>
                   </button>
                   {userMode === 'demo' && (
-                    <button type="button" className="btn-secondary" onClick={handleLoadDemo}>
+                    <button type="button" className="polar-pill-dark" onClick={handleLoadDemo}>
                       Load sample data
                     </button>
                   )}
                 </div>
               </div>
             ) : filteredSubs.length === 0 ? (
-              <div className="empty-state">
+              <div className="polar-empty-state">
                 <h3>No matching subscriptions</h3>
-                <p>Try clearing your search or switching back to the All filter.</p>
+                <p>Clear your search or switch back to Overview.</p>
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="polar-pill-dark"
                   onClick={() => {
                     setSearch('');
-                    setFilterTab('all');
+                    setNavFilter('all');
+                    setCategoryFilter(null);
                   }}
                 >
                   Reset filters
                 </button>
               </div>
             ) : (
-              <div className="table-wrap">
-                <table className="ledger-table">
+              <div className="polar-table-wrap">
+                <table className="polar-ledger-table">
                   <thead>
                     <tr>
                       <th>Service</th>
-                      <th>Cost</th>
-                      <th>Next renewal</th>
+                      <th>Renewal</th>
                       <th>Audit tag</th>
-                      <th className="col-actions">Actions</th>
+                      <th style={{ textAlign: 'right' }}>Amount</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredSubs.map((sub) => {
-                      const days = daysUntil(sub.nextRenewal);
-                      const monthly = toMonthlyCost(sub.price, sub.cycle);
+                    {filteredSubs.map((sub, idx) => {
                       const badge = getServiceBadge(sub.name);
+                      const days = daysUntil(sub.nextRenewal);
+                      const isSelected = selectedSub?.id === sub.id;
                       return (
-                        <tr key={sub.id}>
+                        <tr
+                          key={sub.id}
+                          style={{ animationDelay: `${Math.min(idx, 10) * 32}ms` }}
+                          className={`polar-tr ${isSelected ? 'selected' : ''}`}
+                          onClick={() => {
+                            setSelectedId(sub.id);
+                            setMobileInspectorOpen(true);
+                          }}
+                        >
                           <td>
-                            <div className="service-row-wrap">
-                              <span
-                                className="service-avatar"
-                                style={{ background: badge.bg, color: badge.fg }}
-                                aria-hidden="true"
-                              >
+                            <div className="polar-service-cell">
+                              <span className="polar-mono-avatar" aria-hidden="true">
                                 {badge.initials}
                               </span>
-                              <div className="service-cell">
+                              <div>
                                 <div className="service-title-row">
                                   <span className="service-name">{sub.name}</span>
                                   {sub.isTrial && <span className="trial-badge">Trial</span>}
                                 </div>
-                                <span className="service-meta">
-                                  {sub.category}
-                                  {sub.notes ? ` — ${sub.notes}` : ''}
+                                <span className="polar-cell-sub">
+                                  {sub.category} · {sub.cycle}
                                 </span>
                               </div>
                             </div>
                           </td>
                           <td className="mono">
-                            <div className="cost-primary">{formatMoney(sub.price, currency)}</div>
-                            <div className="cost-sub">
-                              {sub.cycle === 'monthly'
-                                ? 'per month'
-                                : `${formatMoney(monthly, currency)}/mo (${sub.cycle})`}
-                            </div>
-                          </td>
-                          <td>
-                            <div className={`renewal-badge ${days <= 3 ? 'text-urgent' : days <= 7 ? 'text-caution' : ''}`}>
+                            <span className={days <= 3 ? 'text-urgent' : days <= 7 ? 'text-caution' : ''}>
                               {formatRenewalLabel(sub.nextRenewal)}
-                            </div>
-                            <div className="renewal-date mono">{sub.nextRenewal}</div>
+                            </span>
+                            <div className="polar-cell-sub">{sub.nextRenewal}</div>
                           </td>
                           <td>
                             <button
                               type="button"
                               className={`status-pill status-${sub.status}`}
-                              onClick={() => handleCycleStatus(sub.id)}
-                              title="Personal audit tag only — does not cancel UPI/bank mandates. Click to cycle."
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCycleStatus(sub.id);
+                              }}
+                              title="Personal audit tag only — click to cycle"
                             >
                               {statusLabel(sub.status)}
                             </button>
                           </td>
-                          <td className="col-actions">
-                            <div className="row-actions">
-                              <a
-                                className="icon-btn"
-                                href={buildGoogleCalendarUrl(sub, currency, reminderDays)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={() => trackStat('calendar_google', { mode: userMode, userName, meta: { name: sub.name } })}
-                                aria-label={`Add ${sub.name} to Google Calendar`}
-                                title={`Add ${reminderDays}d-before reminder to Google Calendar`}
-                              >
-                                <ExternalLink size={15} />
-                              </a>
-                              <button
-                                type="button"
-                                className="icon-btn"
-                                onClick={() => {
-                                  exportCalendarReminder(sub, currency, reminderDays);
-                                  trackStat('calendar_ics', { mode: userMode, userName, meta: { name: sub.name } });
-                                  showToast(`Saved ${reminderDays}d-before .ics alert for ${sub.name}`);
-                                }}
-                                aria-label={`Calendar reminder for ${sub.name}`}
-                                title={`Download ${reminderDays}d-before .ics reminder`}
-                              >
-                                <CalendarPlus size={15} />
-                              </button>
-                              <button
-                                type="button"
-                                className="icon-btn"
-                                onClick={() => openEdit(sub)}
-                                aria-label={`Edit ${sub.name}`}
-                                title="Edit"
-                              >
-                                <Pencil size={15} />
-                              </button>
-                              <button
-                                type="button"
-                                className="icon-btn icon-btn-danger"
-                                onClick={() => handleDelete(sub)}
-                                aria-label={`Delete ${sub.name}`}
-                                title="Delete"
-                              >
-                                <Trash2 size={15} />
-                              </button>
+                          <td className="mono" style={{ textAlign: 'right' }}>
+                            <strong>{formatMoney(sub.price, currency)}</strong>
+                            <div className="polar-cell-sub">
+                              /{sub.cycle === 'yearly' ? 'yr' : sub.cycle === 'weekly' ? 'wk' : 'mo'}
                             </div>
                           </td>
                         </tr>
@@ -838,18 +679,51 @@ export default function App() {
                 </table>
               </div>
             )}
+
+            {(userMode === 'demo' || subscriptions.length > 0) && (
+              <div className="polar-ledger-footer">
+                <span className="polar-dim">
+                  {filteredSubs.length} of {subscriptions.length} services · stored locally
+                </span>
+                <div className="polar-ledger-footer-actions">
+                  {userMode === 'demo' && (
+                    <button type="button" className="rail-link-btn" onClick={handleLoadDemo}>
+                      <RotateCcw size={12} />
+                      <span>Reset demo</span>
+                    </button>
+                  )}
+                  {subscriptions.length > 0 && (
+                    <button type="button" className="rail-link-btn" onClick={handleClearAll}>
+                      <Trash2 size={12} />
+                      <span>Clear all</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
           </section>
 
-          <aside className="side-panel">
-            <div className="side-card">
-              <h2>Spend by category</h2>
+            <section className="polar-category-card" aria-label="Category spend breakdown">
+              <div className="polar-card-title-row">
+                <h3>Spend by category</h3>
+                <span className="polar-dim mono">monthly</span>
+              </div>
               {categoryBreakdown.length === 0 ? (
-                <p className="muted-copy">Add a subscription to see your monthly category breakdown.</p>
+                <p className="polar-dim" style={{ margin: 0, fontSize: 12 }}>
+                  Add services to see category distribution.
+                </p>
               ) : (
-                <div className="category-list">
+                <div className="polar-cat-grid">
                   {categoryBreakdown.map((item) => (
-                    <div key={item.category} className="category-row">
-                      <div className="category-label-row">
+                    <button
+                      key={item.category}
+                      type="button"
+                      className={`rail-cat-row ${categoryFilter === item.category ? 'active' : ''}`}
+                      onClick={() =>
+                        setCategoryFilter((prev) => (prev === item.category ? null : item.category))
+                      }
+                    >
+                      <div className="rail-cat-top">
                         <span>{item.category}</span>
                         <span className="mono">
                           {formatMoney(item.amount, currency)} ({item.percent}%)
@@ -858,43 +732,43 @@ export default function App() {
                       <div className="bar-track">
                         <div className="bar-fill" style={{ width: `${Math.max(item.percent, 4)}%` }} />
                       </div>
-                    </div>
+                    </button>
                   ))}
                 </div>
               )}
-            </div>
+            </section>
+          </div>
 
-            <div className="side-card">
-              <h2>2-minute audit guide</h2>
-              <ol className="audit-steps">
-                <li>Click any audit tag to cycle between Keeping, Reviewing, and Plan to Cancel (personal tag only — never touches your UPI/bank).</li>
-                <li>Use Google Cal or .ics with your preferred lead time (1, 3, or 7 days before) so free trials never surprise you.</li>
-                <li>Check Potential annual savings at the top to see what cancelling frees up.</li>
-              </ol>
-
-              {(userMode === 'demo' || subscriptions.length > 0) && (
-                <div className="demo-controls">
-                  {userMode === 'demo' && (
-                    <button type="button" className="btn-secondary btn-full" onClick={handleLoadDemo}>
-                      <RotateCcw size={14} />
-                      <span>Reset sample data</span>
-                    </button>
-                  )}
-                  {subscriptions.length > 0 && (
-                    <button type="button" className="btn-ghost btn-full" onClick={handleClearAll}>
-                      Clear all items
-                    </button>
-                  )}
-                </div>
-              )}
+          {/* Right 34%: Structured Detail Inspector */}
+          <div className="polar-right-stack">
+            <div className={`polar-inspector-card ${mobileInspectorOpen ? 'mobile-open' : ''}`}>
+              <div
+                className="inspector-mobile-backdrop"
+                onClick={() => setMobileInspectorOpen(false)}
+                aria-hidden="true"
+              />
+              <DetailInspector
+                sub={selectedSub}
+                currency={currency}
+                reminderDays={reminderDays}
+                onChangeReminderDays={setReminderDays}
+                onSetStatus={handleSetStatus}
+                onEdit={openEdit}
+                onDelete={handleDelete}
+                onExportIcs={(sub) => {
+                  exportCalendarReminder(sub, currency, reminderDays);
+                  trackStat('calendar_ics', { mode: userMode, userName, meta: { name: sub.name } });
+                  showToast(`Saved ${reminderDays}d-before .ics alert for ${sub.name}`);
+                }}
+                onGoogleCalClick={(sub) => {
+                  trackStat('calendar_google', { mode: userMode, userName, meta: { name: sub.name } });
+                }}
+                onCloseMobile={() => setMobileInspectorOpen(false)}
+              />
             </div>
-          </aside>
+          </div>
         </div>
       </main>
-
-      <footer className="app-footer">
-        <span>SubGuard — Zero-login subscription &amp; free-trial tracker</span>
-      </footer>
 
       <SubscriptionModal
         isOpen={modalOpen}
