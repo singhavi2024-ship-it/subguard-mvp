@@ -14,7 +14,7 @@ export function WelcomeScreen({ onChooseDemo, onSignIn }: WelcomeScreenProps) {
     e.preventDefault();
     const clean = name.trim();
     if (!clean) {
-      setError('Enter your name or nickname to start your personal ledger.');
+      setError('Enter a test nickname or alias to start an empty ledger.');
       return;
     }
     onSignIn(clean);
@@ -48,19 +48,19 @@ export function WelcomeScreen({ onChooseDemo, onSignIn }: WelcomeScreenProps) {
           </div>
 
           <form className="welcome-card welcome-card-primary" onSubmit={handleSubmit}>
-            <div className="welcome-card-badge badge-primary">Personal Tracker</div>
+            <div className="welcome-card-badge badge-primary">Custom Ledger</div>
             <div className="welcome-card-icon icon-primary">
               <UserPlus size={22} />
             </div>
-            <h2>Sign in &amp; add yours</h2>
+            <h2>Start your own ledger</h2>
             <p>
-              Start a clean ledger for your own real subscriptions and free trials. Zero bank login or password required.
+              Start a clean empty workspace to add and audit your own subscriptions. Test nickname only — no passwords, personal data, or payment details collected.
             </p>
 
             <div className="welcome-input-group">
               <input
                 type="text"
-                placeholder="Your name (e.g. Akshay, Jay, Parth)"
+                placeholder="Test nickname / alias (e.g. Tester 1, Akshay)"
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
@@ -73,7 +73,7 @@ export function WelcomeScreen({ onChooseDemo, onSignIn }: WelcomeScreenProps) {
             </div>
 
             <button type="submit" className="btn-primary btn-full">
-              <span>Start Tracking Mine</span>
+              <span>Open Custom Ledger</span>
               <ArrowRight size={15} />
             </button>
           </form>

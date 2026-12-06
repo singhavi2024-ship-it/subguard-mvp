@@ -422,8 +422,8 @@ export default function App() {
               <h1 className="brand-name">SubGuard</h1>
               <p className="brand-tagline">
                 {userMode === 'account'
-                  ? `Signed in as ${userName} — saved locally on your device`
-                  : 'Demo Preview — sample Indian student subscriptions'}
+                  ? `Workspace: ${userName} — stored locally on your device (no personal/payment data)`
+                  : 'Demo Preview — sample Indian student test data'}
               </p>
             </div>
           </div>
@@ -436,7 +436,7 @@ export default function App() {
               title="Switch between Demo Preview and Personal Sign-In"
             >
               <LogOut size={14} />
-              <span>{userMode === 'account' ? 'Switch user' : 'Sign in & add yours'}</span>
+              <span>{userMode === 'account' ? 'Switch mode' : 'Start custom ledger'}</span>
             </button>
             <select
               id="currency-select"

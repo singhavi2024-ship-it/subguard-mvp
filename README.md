@@ -1,15 +1,18 @@
-# SubGuard — MVP & 5-Phase Execution Package
+# SubGuard — Subscription & Free-Trial Renewal Tracker
 
-A privacy-first personal subscription and free-trial renewal tracker built with React, TypeScript, and Vite.
+A privacy-first personal subscription and free-trial renewal tracker built with React, TypeScript, and Vite for Indian college students (`INR ₹` / UPI AutoPay context). Zero bank login, passwords, or payment details required.
 
-## Phase Documentation
-- **Phase 1 — Problem Statement:** [`docs/phase-1-problem-statement.md`](docs/phase-1-problem-statement.md)
-- **Phase 2 — Talk to 5 Users (Script & Log):** [`docs/phase-2-user-interviews.md`](docs/phase-2-user-interviews.md)
-- **Phase 3 — Wireframe & Feature List:** [`docs/phase-3-wireframe-and-features.md`](docs/phase-3-wireframe-and-features.md)
-- **Phase 4 — Build the MVP:** [`docs/phase-4-build-mvp.md`](docs/phase-4-build-mvp.md)
-- **Phase 5 — User Testing & Fixes:** [`docs/phase-5-user-testing-and-fixes.md`](docs/phase-5-user-testing-and-fixes.md)
+- **Live App:** https://subguard-mvp.netlify.app/
+- **Repository:** https://github.com/singhavi2024-ship-it/subguard-mvp
 
-## Quick Start
+## 5-Phase Documentation
+1. **Phase 1 — Problem Statement:** [`docs/phase-1-problem-statement.md`](docs/phase-1-problem-statement.md)
+2. **Phase 2 — User Interviews & Synthesis:** [`docs/phase-2-user-interviews.md`](docs/phase-2-user-interviews.md)
+3. **Phase 3 — Feature Prioritization & Wireframes:** [`docs/phase-3-wireframe-and-features.md`](docs/phase-3-wireframe-and-features.md)
+4. **Phase 4 — MVP Implementation:** [`docs/phase-4-build-mvp.md`](docs/phase-4-build-mvp.md)
+5. **Phase 5 — Usability Testing & Iteration Log:** [`docs/phase-5-user-testing-and-fixes.md`](docs/phase-5-user-testing-and-fixes.md)
+
+## Local Development
 ```bash
 npm install
 npm run dev

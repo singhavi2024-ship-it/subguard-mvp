@@ -15,8 +15,13 @@
    * Search by service/notes, filter (`All`, `Keeping`, `Reviewing`, `Plan to Cancel`, `Trials`), sort (`Renewal date`, `Highest cost`, `Name A–Z`), and one-click inline status cycling.
 5. **Category Spend Breakdown**
    * Horizontal percentage bars showing monthly spend share across `Entertainment`, `Productivity`, `Cloud & AI`, `Health`, `Utilities`, and `Other`.
-6. **Zero-Login Privacy & Portability**
+6. **Zero-Login Privacy, Demo Mode & Portability**
+   * Two-option entry screen (`Preview Demo` with pre-loaded test data vs. `Custom Ledger` with a test nickname) so reviewers can inspect sample data immediately while usability testers can start from a clean empty state.
    * Local browser storage (`localStorage`), multi-currency switcher (`INR ₹` default, `USD`, `EUR`, `GBP`), sample data reset, and one-click **Export CSV**.
+
+### Written Justification for Non-Core Additions (Anti-Scope-Creep Note)
+* **Two-Option Welcome Mode (`Preview Demo` vs. `Custom Ledger`):** Added so graders can inspect realistic Indian student test data in one click without setup, while usability test participants can start an empty ledger to test Task 2 ("Add a subscription") cleanly. Collects only an optional test nickname—no passwords, emails, or payment details.
+* **Lightweight Usability Telemetry (`Live User Stats`):** Added to observe unguided Task 1–4 interaction counts (adds, audit tag cycles, calendar/CSV exports) across test sessions via anonymous session IDs and Netlify Blobs, with zero PII or financial data stored.
 
 ### P1 — Post-MVP Roadmap
 * Optional browser push or email renewal notifications.
@@ -96,4 +101,4 @@ flowchart LR
 ## 4. Visual Design System
 * **Style:** Clean personal-finance ledger with tabular numerals and high-contrast status tags.
 * **Palette:** Canvas `#F6F7F9`, Surface `#FFFFFF`, Primary Ink `#111827`, Muted Ink `#525D6F`, Accent Cobalt `#1D4ED8`, Urgent Crimson `#B91C1C`, Caution Amber `#B45309`, Savings Emerald `#047857`.
-* **Typography:** `Plus Jakarta Sans` for UI text and `JetBrains Mono` for currency amounts and dates.
+* **Typography:** `Plus Jakarta Sans` for UI text and `IBM Plex Mono` for currency amounts and dates.
