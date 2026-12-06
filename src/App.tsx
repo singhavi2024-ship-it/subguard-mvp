@@ -678,15 +678,21 @@ export default function App() {
             {subscriptions.length === 0 ? (
               <div className="empty-state">
                 <h3>No subscriptions tracked yet</h3>
-                <p>Add your first recurring service or load sample data to try out the audit workflow.</p>
+                <p>
+                  {userMode === 'demo'
+                    ? 'Add your first recurring service or load sample data to try out the audit workflow.'
+                    : 'Add your first recurring service or free trial to start tracking.'}
+                </p>
                 <div className="empty-actions">
                   <button type="button" className="btn-primary" onClick={openAdd}>
                     <Plus size={15} />
                     <span>Add subscription</span>
                   </button>
-                  <button type="button" className="btn-secondary" onClick={handleLoadDemo}>
-                    Load sample data
-                  </button>
+                  {userMode === 'demo' && (
+                    <button type="button" className="btn-secondary" onClick={handleLoadDemo}>
+                      Load sample data
+                    </button>
+                  )}
                 </div>
               </div>
             ) : filteredSubs.length === 0 ? (
@@ -845,17 +851,21 @@ export default function App() {
                 <li>Check Potential annual savings at the top to see what cancelling frees up.</li>
               </ol>
 
-              <div className="demo-controls">
-                <button type="button" className="btn-secondary btn-full" onClick={handleLoadDemo}>
-                  <RotateCcw size={14} />
-                  <span>Reset sample data</span>
-                </button>
-                {subscriptions.length > 0 && (
-                  <button type="button" className="btn-ghost btn-full" onClick={handleClearAll}>
-                    Clear all items
-                  </button>
-                )}
-              </div>
+              {(userMode === 'demo' || subscriptions.length > 0) && (
+                <div className="demo-controls">
+                  {userMode === 'demo' && (
+                    <button type="button" className="btn-secondary btn-full" onClick={handleLoadDemo}>
+                      <RotateCcw size={14} />
+                      <span>Reset sample data</span>
+                    </button>
+                  )}
+                  {subscriptions.length > 0 && (
+                    <button type="button" className="btn-ghost btn-full" onClick={handleClearAll}>
+                      Clear all items
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </aside>
         </div>
