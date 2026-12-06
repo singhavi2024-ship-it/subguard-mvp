@@ -71,7 +71,6 @@ function loadInitialUserName(): string {
 }
 
 function loadSubscriptionsFor(mode: UserMode | null, userName: string): Subscription[] {
-  if (mode === 'demo') return createSampleSubscriptions();
   if (mode === 'account' && userName.trim()) {
     try {
       const raw = localStorage.getItem(accountStorageKey(userName));
@@ -150,6 +149,42 @@ export default function App() {
       // ignore
     }
   }, [subscriptions, userMode, userName]);
+
+  // Sync custom ledger with Netlify Blobs so data persists across refreshes & devices
+  useEffect(() => {
+    if (userMode !== 'account' || !userName.trim()) return;
+    let cancelled = false;
+    fetch(`/api/ledger?user=${encodeURIComponent(userName.trim())}`, { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data || !Array.isArray(data.subscriptions)) return;
+        setSubscriptions((localSubs) => {
+          if (localSubs.length === 0 && data.subscriptions.length > 0) {
+            return data.subscriptions;
+          }
+          return localSubs;
+        });
+      })
+      .catch(() => {
+        // Local dev fallback
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userMode, userName]);
+
+  const syncCloudLedger = (nextSubs: Subscription[], nameOverride?: string) => {
+    const targetName = (nameOverride ?? userName).trim();
+    if (!targetName) return;
+    fetch(`/api/ledger?user=${encodeURIComponent(targetName)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subscriptions: nextSubs }),
+      keepalive: true,
+    }).catch(() => {
+      // Local dev fallback
+    });
+  };
 
   useEffect(() => {
     try {
@@ -297,7 +332,7 @@ export default function App() {
   const handleChooseDemo = () => {
     setUserMode('demo');
     setUserName('');
-    setSubscriptions(createSampleSubscriptions());
+    setSubscriptions(loadSubscriptionsFor('demo', ''));
     setNavFilter('all');
     setCategoryFilter(null);
     setSearch('');
@@ -338,6 +373,7 @@ export default function App() {
       const next = subscriptions.map((s) => (s.id === existingId ? { ...data, id: existingId } : s));
       setSubscriptions(next);
       setSelectedId(existingId);
+      if (mode === 'account') syncCloudLedger(next);
       const monthly = Math.round(next.reduce((acc, s) => acc + toMonthlyCost(s.price, s.cycle), 0));
       trackStat('sub_edited', { mode, userName, subCount: next.length, monthlyInr: monthly, meta: { name: data.name } });
       showToast(`Updated ${data.name}`);
@@ -346,6 +382,7 @@ export default function App() {
       const next = [{ ...data, id }, ...subscriptions];
       setSubscriptions(next);
       setSelectedId(id);
+      if (mode === 'account') syncCloudLedger(next);
       const monthly = Math.round(next.reduce((acc, s) => acc + toMonthlyCost(s.price, s.cycle), 0));
       trackStat('sub_added', { mode, userName, subCount: next.length, monthlyInr: monthly, meta: { name: data.name } });
       showToast(`Added ${data.name}`);
@@ -355,6 +392,7 @@ export default function App() {
   const handleDelete = (sub: Subscription) => {
     const next = subscriptions.filter((s) => s.id !== sub.id);
     setSubscriptions(next);
+    if (userMode === 'account') syncCloudLedger(next);
     setMobileInspectorOpen(false);
     const monthly = Math.round(next.reduce((acc, s) => acc + toMonthlyCost(s.price, s.cycle), 0));
     trackStat('sub_deleted', { mode: userMode ?? 'demo', userName, subCount: next.length, monthlyInr: monthly, meta: { name: sub.name } });
@@ -364,19 +402,21 @@ export default function App() {
   const handleUndoDelete = () => {
     if (!lastDeleted) return;
     const restored = lastDeleted;
-    setSubscriptions((prev) => [restored, ...prev]);
+    const next = [restored, ...subscriptions];
+    setSubscriptions(next);
+    if (userMode === 'account') syncCloudLedger(next);
     setSelectedId(restored.id);
     showToast(`Restored ${restored.name}`);
   };
 
   const handleSetStatus = (id: string, status: AuditStatus) => {
-    setSubscriptions((prev) =>
-      prev.map((s) => {
-        if (s.id !== id) return s;
-        trackStat('status_cycled', { mode: userMode ?? 'demo', userName, meta: { name: s.name, status } });
-        return { ...s, status };
-      })
-    );
+    const next = subscriptions.map((s) => {
+      if (s.id !== id) return s;
+      trackStat('status_cycled', { mode: userMode ?? 'demo', userName, meta: { name: s.name, status } });
+      return { ...s, status };
+    });
+    setSubscriptions(next);
+    if (userMode === 'account') syncCloudLedger(next);
   };
 
   const handleCycleStatus = (id: string) => {
@@ -395,6 +435,7 @@ export default function App() {
 
   const handleClearAll = () => {
     setSubscriptions([]);
+    if (userMode === 'account') syncCloudLedger([]);
     setMobileInspectorOpen(false);
     showToast('Cleared all subscriptions');
   };
