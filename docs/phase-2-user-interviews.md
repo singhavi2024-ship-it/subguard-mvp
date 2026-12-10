@@ -19,7 +19,7 @@ Validate whether Indian college students underestimate their recurring subscript
 | # | Participant | Date | Recording Link | Estimated vs. Actual Monthly Spend | Top Pain Point | Willing to Link Bank? |
 |---|---|---|---|---|---|---|
 
-| 1 | Sumit *(B.Tech 3rd Yr, Hostel)* | 2026-12-06 | `[recording link-https://voca.ro/1mkeK5Wh1NeT]` | Est. ₹400 vs. Actual ₹896 *(Spotify Student ₹59, YT Premium Student ₹89, JioHotstar ₹99, Swiggy One ₹149, Canva Pro ₹500)* | Forgot to cancel a 14-day Canva Pro trial; UPI AutoPay debited ₹500 from the same ID used for daily mess/food orders. | Yes *(only for pre-charge alerts)* |
+| 1 | Sumit *(B.Tech 3rd Yr, Hostel)* | 2026-12-06 | `[recording link-<a href="https://voca.ro/1mkeK5Wh1NeT"></a>]` | Est. ₹400 vs. Actual ₹896 *(Spotify Student ₹59, YT Premium Student ₹89, JioHotstar ₹99, Swiggy One ₹149, Canva Pro ₹500)* | Forgot to cancel a 14-day Canva Pro trial; UPI AutoPay debited ₹500 from the same ID used for daily mess/food orders. | Yes *(only for pre-charge alerts)* |
 
 
 | 2 | Akshay *(B.Com 2nd Yr, Shared PG)* | 2026-12-06 | `[recording link-https://voca.ro/19HTCFafCDmb]` | Est. ₹350 vs. Actual ₹749 *(Prime Lite ₹67/mo, Google One 100GB ₹130, Zomato Gold ₹33/mo, Discord Nitro Basic ₹120, ChatGPT Go ₹399)* | Clicked "continue" on a trial-ending email out of curiosity, forgot to cancel, and lost ₹399 from GPay. | No *(prefers manual entry)* |
