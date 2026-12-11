@@ -36,6 +36,7 @@ Validate whether Indian college students underestimate their recurring subscript
 ---
 
 ## 4. Key Insights & MVP Impact
-* **Most Common Pain Point:** Forgotten free trials and scattered renewal dates triggering unexpected UPI AutoPay debits that eat into tight ₹500–₹1,000 monthly student budgets.
-* **Biggest Surprise:** Every participant underestimated actual monthly spend by **₹239–₹496**. Even participants open to bank linking strictly demanded **read-only visibility**, while 2 of 5 refused bank linking altogether.
+* **Most Common Pain Point:** Forgotten free trials and scattered renewal dates triggering unexpected UPI AutoPay debits (4 of 5 participants—Sumit, Akshay, Jay, and Adit; only Parth avoided surprises by canceling immediately).
+* **Estimate vs. Actual Spend:** Estimates ranged from ₹200–₹3,500 vs. actuals of ₹148–₹4,135; 3 of 5 underestimated (Sumit by **₹16**, Adit by **₹78**, Akshay by **₹635**) while 2 of 5 overestimated (Parth by **₹52**, Jay by **₹285**).
+* **Privacy & Bank Linking:** 3 of 5 refused bank linking (Sumit, Parth, Adit—manual entry / fraud concern), while 2 of 5 accepted only conditional options (Akshay: separate UPI account only; Jay: **read-only with disconnect option**).
 * **Direct Impact on MVP:** Built SubGuard as **manual-first and zero-bank-login**, put **yearly `₹` totals and 7-day renewal alerts** front and center, and added quick calendar reminder exports.
