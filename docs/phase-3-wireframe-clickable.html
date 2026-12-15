@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SubGuard — Clickable Low-Fidelity Wireframe (Phase 3)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: #e5e5e5;
+      color: #222;
+      padding: 20px;
+    }
+    .wf-bar {
+      max-width: 1020px;
+      margin: 0 auto 16px;
+      background: #fff;
+      border: 2px solid #444;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .wf-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .wf-tab {
+      border: 1.5px solid #444;
+      background: #f3f3f3;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .wf-tab.active { background: #333; color: #fff; }
+    .screen {
+      display: none;
+      max-width: 1020px;
+      margin: 0 auto;
+      background: #fff;
+      border: 2px solid #444;
+      padding: 20px;
+      min-height: 560px;
+    }
+    .screen.active { display: block; }
+    .box {
+      border: 1.5px solid #666;
+      background: #f5f5f5;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .box-dashed {
+      border: 1.5px dashed #777;
+      background: #fafafa;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .row { display: flex; gap: 14px; flex-wrap: wrap; }
+    .col { flex: 1; min-width: 240px; }
+    .col-2 { flex: 2; min-width: 320px; }
+    .btn {
+      display: inline-block;
+      border: 1.5px solid #222;
+      background: #dcdcdc;
+      padding: 7px 14px;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-dark { background: #333; color: #fff; }
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1.5px solid #666;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border: 1px solid #999; padding: 8px; text-align: left; }
+    th { background: #e8e8e8; }
+    tr.click-row { cursor: pointer; }
+    tr.click-row:hover { background: #ececec; }
+    .pill {
+      display: inline-block;
+      border: 1px solid #555;
+      padding: 2px 7px;
+      font-size: 11px;
+      background: #eaeaea;
+    }
+    .input-box {
+      border: 1.5px solid #666;
+      background: #fff;
+      padding: 8px 10px;
+      width: 100%;
+      margin: 4px 0 10px;
+      font-size: 12px;
+    }
+    .label { font-size: 11px; color: #555; text-transform: uppercase; }
+    h2, h3 { margin: 0 0 8px; }
+    p { margin: 0 0 10px; font-size: 13px; color: #444; }
+  </style>
+</head>
+<body>
+  <div class="wf-bar">
+    <strong>LOW-FIDELITY CLICKABLE WIREFRAME — SubGuard (Grey Boxes &amp; Real Labels Only)</strong>
+    <div class="wf-tabs">
+      <button class="wf-tab active" onclick="show('s1')">1. Entry</button>
+      <button class="wf-tab" onclick="show('s2')">2. Nickname</button>
+      <button class="wf-tab" onclick="show('s3')">3. Dashboard</button>
+      <button class="wf-tab" onclick="show('s4')">4. Add Modal</button>
+      <button class="wf-tab" onclick="show('s5')">5. Detail Inspector</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 1: ENTRY / LANDING -->
+  <section id="s1" class="screen active">
+    <div class="nav">
+      <strong>[ SubGuard ] · INR / UPI AutoPay</strong>
+      <div>
+        <button class="btn" onclick="show('s3')">Preview Demo</button>
+        <button class="btn btn-dark" onclick="show('s2')">Get Started &gt;</button>
+      </div>
+    </div>
+    <div class="box">
+      <h2>Meet SubGuard</h2>
+      <p>Track recurring apps &amp; free trials in INR without linking your bank account.</p>
+      <button class="btn btn-dark" onclick="show('s2')">Start Custom Ledger &gt;</button>
+      <button class="btn" onclick="show('s3')">Preview Demo</button>
+    </div>
+    <div class="row">
+      <div class="col-2 box-dashed">
+        <div class="label">Billing Overview Preview (Grey Wireframe)</div>
+        <p>Active apps: 7 | Monthly spend: ₹1,822 | Annual: ₹21,871 | Saveable: 36%</p>
+        <p>[ 12-Month Spend vs. After-Audit Projection Line Chart Placeholder ]</p>
+      </div>
+      <div class="col box">
+        <h3>Key Capabilities</h3>
+        <p>— 7-day free-trial &amp; UPI AutoPay radar</p>
+        <p>— 1 / 3 / 7-day Google Calendar &amp; .ics alerts</p>
+        <p>— Keeping / Reviewing / Plan to Cancel tags</p>
+        <p>— Zero bank login; CSV export</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: NICKNAME / CUSTOM LEDGER ENTRY -->
+  <section id="s2" class="screen">
+    <div class="nav">
+      <strong>[ SubGuard ]</strong>
+      <button class="btn" onclick="show('s1')">&lt; Back</button>
+    </div>
+    <div class="box" style="max-width: 460px; margin: 40px auto;">
+      <h2>Start your custom ledger</h2>
+      <p>Enter a test nickname or alias. No passwords, emails, or bank details collected.</p>
+      <div class="label">Test nickname / alias</div>
+      <div class="input-box">e.g. Akshay, Jay, Tester 1</div>
+      <button class="btn btn-dark" style="width:100%" onclick="show('s3')">Continue to my ledger &gt;</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: MAIN DASHBOARD -->
+  <section id="s3" class="screen">
+    <div class="nav">
+      <strong>[ SubGuard ]</strong>
+      <div>
+        <span class="pill">Overview (7)</span>
+        <span class="pill">Due 7d (4)</span>
+        <span class="pill">Free Trials (2)</span>
+        <span class="pill">Plan to Cancel (2)</span>
+      </div>
+      <div>
+        <span class="pill">INR (₹) v</span>
+        <button class="btn">CSV</button>
+        <button class="btn btn-dark" onclick="show('s4')">+ Add &gt;</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col box">
+        <div class="label">Billing Summary</div>
+        <h3>₹1,822.58 / mo · ₹21,871 / yr</h3>
+        <p>Upcoming: canva.pro (2d · ₹500) · swiggy.one (3d · ₹149) · spotify.student (5d · ₹59)</p>
+      </div>
+      <div class="col box-dashed">
+        <div class="label">12-Month Spend vs. After-Audit Chart</div>
+        <h3>Saveable: 36% (₹7,788/yr)</h3>
+        <p>[ Solid line: Current ₹21,871/yr | Dashed line: After audit ₹14,083/yr ]</p>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-2 box">
+        <div class="label">Subscriptions Ledger (Click any row to open Inspector)</div>
+        <table>
+          <thead>
+            <tr><th>Service</th><th>Renewal</th><th>Audit Tag</th><th>Amount</th></tr>
+          </thead>
+          <tbody>
+            <tr class="click-row" onclick="show('s5')">
+              <td>Canva Pro [Trial]</td><td>In 2 days</td><td><span class="pill">Plan to Cancel</span></td><td>₹500/mo</td>
+            </tr>
+            <tr class="click-row" onclick="show('s5')">
+              <td>Swiggy One [Trial]</td><td>In 3 days</td><td><span class="pill">Plan to Cancel</span></td><td>₹149/mo</td>
+            </tr>
+            <tr class="click-row" onclick="show('s5')">
+              <td>Spotify Student</td><td>In 5 days</td><td><span class="pill">Keeping</span></td><td>₹59/mo</td>
+            </tr>
+            <tr class="click-row" onclick="show('s5')">
+              <td>ChatGPT Go</td><td>In 11 days</td><td><span class="pill">Keeping</span></td><td>₹399/mo</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="col box">
+        <div class="label">Selected Item Inspector</div>
+        <h3>Canva Pro [Free Trial]</h3>
+        <p>₹500/mo · Trial ends in 2 days</p>
+        <button class="btn" onclick="show('s5')">Open Full Inspector &gt;</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 4: ADD SUBSCRIPTION MODAL -->
+  <section id="s4" class="screen">
+    <div class="nav">
+      <strong>Modal: Add Subscription</strong>
+      <button class="btn" onclick="show('s3')">X Close</button>
+    </div>
+    <div class="box" style="max-width: 520px; margin: 16px auto;">
+      <div class="label">Quick-fill Indian student presets</div>
+      <p>
+        <span class="pill">Spotify Student · ₹59</span>
+        <span class="pill">YT Premium · ₹89</span>
+        <span class="pill">Netflix Mobile · ₹149</span>
+        <span class="pill">ChatGPT Go · ₹399</span>
+      </p>
+      <div class="label">Service name</div>
+      <div class="input-box">Canva Pro</div>
+      <div class="row">
+        <div class="col">
+          <div class="label">Price (₹)</div>
+          <div class="input-box">500</div>
+        </div>
+        <div class="col">
+          <div class="label">Billing cycle</div>
+          <div class="input-box">Monthly v</div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col">
+          <div class="label">Next renewal date (auto: +7d trial / +30d regular)</div>
+          <div class="input-box">2026-12-22</div>
+        </div>
+        <div class="col">
+          <div class="label">Category</div>
+          <div class="input-box">Productivity v</div>
+        </div>
+      </div>
+      <p>[x] This is a free trial (defaults renewal to 7 days)</p>
+      <div class="label">Audit decision (personal tag only — never cancels UPI/bank)</div>
+      <p><span class="pill">Keeping</span> <span class="pill">Reviewing</span> <span class="pill">[Plan to Cancel]</span></p>
+      <button class="btn" onclick="show('s3')">Cancel</button>
+      <button class="btn btn-dark" onclick="show('s3')">Add subscription</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 5: DETAIL INSPECTOR & REMINDER EXPORT -->
+  <section id="s5" class="screen">
+    <div class="nav">
+      <strong>Screen 5: Detail Inspector &amp; Calendar Alert</strong>
+      <button class="btn" onclick="show('s3')">&lt; Back to Dashboard</button>
+    </div>
+    <div class="box" style="max-width: 460px; margin: 16px auto;">
+      <span class="pill">Productivity</span>
+      <h2>Canva Pro</h2>
+      <p><span class="pill">Free trial</span> <span class="pill">In 2 days</span></p>
+      <div class="box-dashed">
+        <strong>₹500.00 / month</strong> · Projected annual: <strong>₹6,000.00</strong>
+      </div>
+      <div class="label">Audit decision (personal tag only)</div>
+      <p><span class="pill">Keeping</span> <span class="pill">Reviewing</span> <span class="pill">[Plan to Cancel]</span></p>
+      <div class="label">Renewal alert lead time: [1d] [3d*] [7d]</div>
+      <p>
+        <button class="btn btn-dark" onclick="show('s3')">Add to Google Calendar</button>
+        <button class="btn" onclick="show('s3')">Download .ics</button>
+      </p>
+      <p>
+        <button class="btn" onclick="show('s4')">Edit</button>
+        <button class="btn" onclick="show('s3')">Remove (with Undo toast)</button>
+      </p>
+    </div>
+  </section>
+
+  <script>
+    function show(id) {
+      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.wf-tab').forEach(el => el.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      const idx = parseInt(id.slice(1), 10) - 1;
+      document.querySelectorAll('.wf-tab')[idx].classList.add('active');
+    }
+  </script>
+</body>
+</html>

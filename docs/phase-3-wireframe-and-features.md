@@ -1,104 +1,58 @@
-# Phase 3: Feature Prioritization & Wireframes
+# Phase 3: Wireframe and Feature List
 
-## 1. Prioritized Feature List
-
-### P0 — Core MVP (Built)
-1. **Quick-Add & Edit Subscription Modal**
-   * Fields: Service name, price, billing cycle (`Monthly`, `Yearly`, `Weekly`), next renewal date (smart defaults: 30 days for subscriptions, 7 days for free trials), category, Free Trial toggle, audit tag (`Keeping`, `Reviewing`, `Plan to Cancel`), and optional notes.
-   * One-click Indian student presets (`Spotify Student`, `YouTube Premium Student`, `Netflix Mobile`, `Swiggy One`, `ChatGPT Go`, `Google One 100GB`, `Local Gym`).
-2. **Spend Summary Strip**
-   * Real-time calculation of **Monthly Spend**, **Annual Total**, **Due in 7 Days** (count and amount), and **Potential Annual Savings** (sum of all items tagged `Plan to Cancel`).
-3. **7-Day Renewal Radar**
-   * Highlights subscriptions and free trials renewing within 7 days with urgency badges (`<= 3 days` crimson, `4–7 days` amber).
-   * Configurable alert lead time (`1`, `3`, or `7` days before renewal) with one-click **Google Calendar** and **`.ics` download** reminders.
-4. **Interactive Audit Ledger**
-   * Search by service/notes, filter (`All`, `Keeping`, `Reviewing`, `Plan to Cancel`, `Trials`), sort (`Renewal date`, `Highest cost`, `Name A–Z`), and one-click inline status cycling.
-5. **Category Spend Breakdown**
-   * Horizontal percentage bars showing monthly spend share across `Entertainment`, `Productivity`, `Cloud & AI`, `Health`, `Utilities`, and `Other`.
-6. **Zero-Login Privacy, Demo Mode & Portability**
-   * Two-option entry screen (`Preview Demo` with pre-loaded test data vs. `Custom Ledger` with a test nickname) so reviewers can inspect sample data immediately while usability testers can start from a clean empty state.
-   * Local browser storage (`localStorage`), multi-currency switcher (`INR ₹` default, `USD`, `EUR`, `GBP`), sample data reset, and one-click **Export CSV**.
-
-### Written Justification for Non-Core Additions (Anti-Scope-Creep Note)
-* **Two-Option Welcome Mode (`Preview Demo` vs. `Custom Ledger`):** Added so graders can inspect realistic Indian student test data in one click without setup, while usability test participants can start an empty ledger to test Task 2 ("Add a subscription") cleanly. Collects only an optional test nickname—no passwords, emails, or payment details.
-* **Lightweight Usability Telemetry (`Live User Stats`):** Added to observe unguided Task 1–4 interaction counts (adds, audit tag cycles, calendar/CSV exports) across test sessions via anonymous session IDs and Netlify Blobs, with zero PII or financial data stored.
-
-### P1 — Post-MVP Roadmap
-* Optional browser push or email renewal notifications.
-* Historical spend trends over time.
-
-### P2 — Out of Scope for MVP
-* Direct bank / UPI API integrations (excluded to preserve user privacy and trust).
-* Shared household / multi-user billing splits.
+## 1. User Journey (7 Steps: Problem → Solved)
+1. **Trigger ("I have the problem"):** A college student signs up for a 7-day free trial (e.g., Canva Pro ₹500 or stock footage ₹1,999) or gets surprised by a UPI AutoPay debit SMS and wants to see everything they pay for in one place.
+2. **Zero-Friction Entry:** Opens SubGuard on phone or laptop—no bank login, no password—and chooses either **Preview Demo** (to explore sample Indian student subscriptions) or **Start Custom Ledger** (enters a test nickname).
+3. **Rapid Logging (<15 sec per app):** Clicks **+ Add**, taps an Indian student quick-fill chip (`Spotify Student ₹59`, `ChatGPT Go ₹399`, `Netflix Mobile ₹149`, etc.) or types a custom trial; next renewal auto-defaults to `+7 days` for trials or `+30 days` for monthly plans.
+4. **Spend Reality Check ("Aha Moment"):** Immediately sees true **Monthly Spend**, **Annual Total (`₹`)**, and the **12-Month Cumulative Spend Curve** at the top of the dashboard.
+5. **2-Minute Audit:** Clicks through apps and toggles personal audit tags (`Keeping` → `Reviewing` → `Plan to Cancel`), watching **Potential Annual Savings (`₹/yr`)** and the dashed after-audit curve update live.
+6. **Pre-Debit Safety Net:** Clicks an upcoming trial in the ledger, selects a **1, 3, or 7-day-before** alert lead time in the Detail Inspector, and clicks **Google Calendar** or **Download `.ics`**.
+7. **Solved:** Exports a **CSV** snapshot if needed, knows exact renewal dates days before UPI AutoPay debits, and cancels unwanted mandates on time.
 
 ---
 
-## 2. Core User Flow
+## 2. Brainstormed Feature List (18 Features) Sorted with MoSCoW
 
-```mermaid
-flowchart LR
-    A["Open SubGuard"] --> B{"Subscriptions present?"}
-    B -- "No" --> C["Empty state: Add first subscription or Load sample data"]
-    B -- "Yes" --> D["Dashboard: Monthly/Annual Spend (₹) + 7-Day Renewal Radar"]
-    C --> E["Quick-Add Modal (presets + smart default date)"]
-    E --> D
-    D --> F["Click audit tag: Keeping / Reviewing / Plan to Cancel"]
-    F --> G["Potential Annual Savings updates live"]
-    D --> H["Export Google Calendar link, .ics alert, or CSV"]
-```
-
----
-
-## 3. Screen-by-Screen Wireframes
-
-### Desktop Dashboard
-```text
-+-------------------------------------------------------------------------------+
-| SubGuard      [INR (₹) v]   [Export CSV]   [+ Add subscription]               |
-+-------------------------------------------------------------------------------+
-| Monthly spend     Annual total       Due in 7 days        Potential savings   |
-| ₹1,822.58         ₹21,871.00         4 renewals (₹1,208)  ₹7,788.00 / yr      |
-+-------------------------------------------------------------------------------+
-| [!] Renewing within 7 days                    Alert lead time: [3 days before]|
-| * Canva Pro [Free trial] [In 2 days]   ₹500/mo  [Plan to Cancel] [GCal] [.ics]|
-| * Swiggy One [Free trial] [In 3 days]  ₹149/mo  [Plan to Cancel] [GCal] [.ics]|
-+-------------------------------------------------------------------------------+
-| [Search...] [All|Keeping|Reviewing|Plan to Cancel|Trials] [Sort v][Export CSV]|
-| -------------------------------------------- | Spend by category              |
-| Service          Cost       Next renewal Tag | Productivity   27%  [======  ] |
-| Canva Pro        ₹500/mo    In 2 days    [C] | Health         27%  [======  ] |
-| Swiggy One       ₹149/mo    In 3 days    [C] | Cloud & AI     22%  [=====   ] |
-| Spotify Student  ₹59/mo     In 5 days    [K] | Entertainment  11%  [===     ] |
-| Local Gym        ₹500/mo    In 6 days    [R] | Utilities      12%  [===     ] |
-+-------------------------------------------------------------------------------+
-```
-
-### Add / Edit Subscription Modal
-```text
-+-----------------------------------------------------+
-| Add subscription                                [X] |
-|-----------------------------------------------------|
-| Quick fill: [Spotify Student] [Netflix Mobile] ...  |
-|                                                     |
-| Service name      [ e.g. Spotify Student, Canva   ] |
-| Price (₹) & Cycle [ 149      ] [ Monthly        v ] |
-| Next renewal date [ 2027-01-05 ] [ Category     v ] |
-| [ ] This is a free trial (defaults to 7 days)       |
-| Audit decision (personal tag only)                  |
-|   ( Keeping )   ( Reviewing )   ( Plan to Cancel )  |
-| Notes (optional)  [ e.g. Cancel before Friday     ] |
-|                          [ Cancel ] [ Add subscription ]
-+-----------------------------------------------------+
-```
-
-### Mobile Layout (`<= 600px`)
-* Compact header with currency switcher and primary `+ Add subscription` CTA.
-* 2×2 spend summary grid.
-* Stacked 7-Day Renewal Radar cards and horizontally scrollable audit ledger table.
+| # | Feature | MoSCoW | Evidence Link (from Phase 2 Interviews) |
+|---|---|---|---|
+| 1 | **Quick-Add & Edit Subscription Modal** (name, ₹ price, cycle, next renewal, Free Trial toggle, Indian student presets) | **Must have** | **3/5 refused bank linking** (Sumit, Parth, Adit) & **2/5 conditional** — manual entry must take <15s (`"manual entry only"`, Sumit & Adit). |
+| 2 | **Monthly & Annual `₹` Spend Overview + 12-Month Savings Projection** | **Must have** | **5/5 had inaccurate spend estimates**; Akshay underestimated by ₹635/mo (₹7,620/yr) and Adit by ₹78/mo. |
+| 3 | **7-Day Free-Trial & Renewal Radar** (urgent countdown badges + `Due 7d` / `Free Trials` filters) | **Must have** | **4/5 lost ₹299–₹1,999 on forgotten trials** (Sumit ₹499, Akshay ₹1,999, Jay ₹1,499, Adit ₹299). |
+| 4 | **Personal Audit Tags (`Keeping` / `Reviewing` / `Plan to Cancel`) + Live Annual Savings** | **Must have** | Users needed a safe personal checklist to decide what to cancel without granting write access to UPI (`"read-only"`, Jay). |
+| 5 | **Pre-Renewal Calendar Alerts (`1d / 3d / 7d` Google Calendar link + `.ics` download)** | **Must have** | Sumit & Akshay only noticed charges *after* the bank SMS arrived; advance alerts prevent UPI AutoPay debits. |
+| 6 | Category Spend Breakdown (horizontal monthly % bars) | **Should have** | Helps heavy multi-app users (Akshay: 8 apps, Jay: 7 apps) spot which category drives spend. |
+| 7 | One-click CSV Export | **Should have** | Lets students save/share a personal spreadsheet copy without lock-in. |
+| 8 | Two-Option Entry (`Preview Demo` vs. `Custom Ledger` with test nickname) | **Should have** | Lets evaluators inspect sample data in 1 click while testers start an empty ledger cleanly. |
+| 9 | Multi-currency Switcher (`INR ₹` default, `USD`, `EUR`, `GBP`) | **Should have** | Useful for international SaaS/AI tools priced in USD. |
+| 10 | Accidental-Delete Undo Toast | **Should have** | Prevents data loss when cleaning up a ledger quickly. |
+| 11 | Search & Sort (`Renewal date`, `Highest cost`, `Name`) | **Could have** | Helpful once a user tracks 7+ apps (Akshay, Jay). |
+| 12 | Cross-device Custom Ledger Sync (nickname-based, zero passwords) | **Could have** | Keeps test ledgers intact across refreshes and devices. |
+| 13 | Browser Push / WhatsApp Bot Reminders | **Could have** | Nice upgrade for v2 once calendar alerts are validated. |
+| 14 | Historical Month-by-Month Spend Archive | **Could have** | Requires multi-month usage data post-MVP. |
+| 15 | Direct Bank / UPI Account Linking & Auto-Fetch | **Won't have (now)** | Explicitly rejected by 3/5 users (fraud/privacy fears) and violates student MVP privacy rules. |
+| 16 | Automated One-Click UPI Mandate Cancellation | **Won't have (now)** | High security/trust risk; users refused write access to bank/UPI. |
+| 17 | Password / Email Authentication & Payment Checkout | **Won't have (now)** | Out of scope for zero-PII student MVP. |
+| 18 | Shared Family / Roommate Split Billing | **Won't have (now)** | Secondary workflow; parked for post-MVP. |
 
 ---
 
-## 4. Visual Design System
-* **Style:** Clean personal-finance ledger with tabular numerals and high-contrast status tags.
-* **Palette:** Canvas `#F6F7F9`, Surface `#FFFFFF`, Primary Ink `#111827`, Muted Ink `#525D6F`, Accent Cobalt `#1D4ED8`, Urgent Crimson `#B91C1C`, Caution Amber `#B45309`, Savings Emerald `#047857`.
-* **Typography:** `Plus Jakarta Sans` for UI text and `IBM Plex Mono` for currency amounts and dates.
+## 3. Low-Fidelity Wireframes & Paper Sketch (Core Screens)
+
+* **Clickable Figma Low-Fidelity Prototype (Grey boxes & real labels only, 5 linked screens):** [Open in Figma](https://www.figma.com/design/ssFeqPMEFoi5kuX2hCgvy8) · [Play Clickable Flow](https://www.figma.com/proto/ssFeqPMEFoi5kuX2hCgvy8?node-id=1-2&starting-point-node-id=1-2) *(also mirrored offline in [`docs/phase-3-wireframe-clickable.html`](phase-3-wireframe-clickable.html))*.
+* **Hand-Drawn Paper & Pen Sketch (v2 Redraw):** [`docs/phase-3-wireframe-sketch.jpg`](phase-3-wireframe-sketch.jpg)
+
+![SubGuard Hand-Drawn Paper & Pen Wireframe Sketch](phase-3-wireframe-sketch.jpg)
+
+---
+
+## 4. Notes from 2 Wireframe Checks (with Phase 2 Interviewees)
+
+| Check # | Interviewee | Main Task Given | Confusion / Friction Observed | Change Made Before Coding |
+|---|---|---|---|---|
+| 1 | **Sumit** *(B.Tech 3rd Yr)* | *"You just started a 7-day Canva Pro trial; add it and make sure you'll be reminded before UPI debits."* | Paused on the bare `"Cancel"` tag button—asked if clicking it would cancel his UPI mandate right away. Also wanted to know how many days before renewal the reminder fires. | Renamed tag to **`Plan to Cancel`** with helper copy (*"personal tag only — never cancels UPI/bank"*), and added explicit **`1d / 3d / 7d`** alert lead-time pills. |
+| 2 | **Jay** *(B.Sc. Physics 1st Yr)* | *"Find which trial renews soonest and save a reminder for it."* | Found downloading a `.ics` file unfamiliar on mobile and asked for a direct Google Calendar button; also wanted quick-fill Indian student apps (Spotify Student, Netflix Mobile, ChatGPT Go) instead of typing everything from scratch. | Added a one-click **Google Calendar** button next to **Download `.ics`** in the Detail Inspector, and replaced generic presets with Indian student `₹` presets. |
+
+---
+
+## 5. One-Line MVP Scope Statement
+> **“My MVP lets Indian college students log recurring apps and free trials in under 15 seconds, see their true annual `₹` spend, and set pre-renewal calendar alerts so that they stop losing money to forgotten UPI AutoPay debits. It will not include bank/UPI account linking, automated mandate cancellation, password/email accounts, or shared split billing.”**
