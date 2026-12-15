@@ -3,7 +3,7 @@
 ## 1. Submission Links & Demo
 * **Live Deployed MVP:** https://subguard-mvp.netlify.app/
 * **GitHub Repository (19 commits):** https://github.com/singhavi2024-ship-it/subguard-mvp
-* **2-Minute End-to-End Demo Video:** [`docs/phase-4-demo.mp4`](phase-4-demo.mp4)
+* **2-Minute End-to-End Demo Video:** [Watch / Download Demo Video on GitHub](https://github.com/singhavi2024-ship-it/subguard-mvp/blob/main/docs/phase-4-demo.mp4)
 * **Owner Usability Stats (Passcode-Protected):** https://subguard-mvp.netlify.app/?stats=1 *(or click the bar-chart icon in the top-right corner of the landing page; enter passcode **`subguard`** to view)*
 
 ---
